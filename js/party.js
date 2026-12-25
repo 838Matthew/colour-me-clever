@@ -29,7 +29,7 @@ const paintOf=h=>{ const light=eye(h)[0]>.66, ink=shade(h,.84); return {id:h,c:h
 const POORLY={c:'#A9B08C',p:'#A3AB84',deep:'#5B6145',on:'#22260F',ink:'#22260F',metal:0}; // whoever is Off Colour goes this one
 
 export function makeParty(K){
-  const {$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk}=K;
+  const {$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,festive}=K;
   const strip=p=>{ const {actor,was,tone,...q}=p; return q; }, faceOf=p=>`<span class="face" style="--fc:${castById[p.id].c}">${img(p.id)}</span>`;
   const quiet=()=>document.hidden||!$('#sheet').hidden; // locked, in another app, or paused: time stands still
 
@@ -45,7 +45,7 @@ export function makeParty(K){
   async function countIn(el,words,{jump=()=>{}}={}){ const c=$('.count',el); for(const [i,t] of ['3','2','1'].entries()){ while(quiet()) await wait(200); c.hidden=false; c.innerHTML=`<b>${t}</b>`; Sound.note(-12+i*2,.6); haptic(); jump(); await wait(reduced?500:720); } if(words){ c.innerHTML=`<b class="up">${words}</b>`; Sound.play('chosen'); await wait(1300); } c.hidden=true; }
   // the words get as big as their card allows
   function fill(box,max,min=20){ const t=$('.words',box); if(!t) return; let s=max; t.style.fontSize=s+'px'; while(s>min&&(t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1||box.scrollHeight>box.clientHeight+1)){ s-=2; t.style.fontSize=s+'px'; } }
-  const chips='<i class="chips4" aria-hidden="true"><i></i><i></i><i></i><i></i></i>', bold=s=>esc(s).replace(/\*([^*]+)\*/g,'<b>$1</b>');
+  const chips='<i class="chips4" aria-hidden="true"><i></i><i></i><i></i><i></i></i>', bold=s=>esc(s).replace(/\*([^*]+)\*([,.;:!?]?)/g,'<b>$1$2</b>');
 
   /* who has the phone next */
   async function pass(G,p,{over='Pass the phone to',line,go='I’m ready',shown=p.name,tag}){
@@ -70,9 +70,13 @@ export function makeParty(K){
     point:()=>['Read the card out.','On three, everybody points at somebody.','Whoever gets the most fingers gets the paint.'],
     know:n=>['One of you picks between two things, in secret.',n>2?'On three, everybody else says which one, out loud.':'On three, the other one says which it was, out loud.','Right, and you get a coat. If nobody’s right, it goes to whoever kept the secret.'],
   };
+  // Jose trots in and gives you the rules: a nod and a tap of the paw as each one lands
+  function explain(el){ const j=stage.puppy(), S=$$('.how li',el), here=()=>el.isConnected&&!el.classList.contains('leave'); j.note.visible=false; j.y=0; j.z=.35; j.set({sit:0,tongue:0}); const nod=()=>{ j.set({yaw:-.12,headX:.30,paw:1,mouth:.8}); j.hopUp(1.3); setTimeout(()=>j.on&&j.set({headX:0,paw:0,mouth:0}),420); };
+    if(reduced){ j.x=.62; j.sit(-.2); return; } j.x=2.6; when(260,()=>{ if(!here()) return; Sound.play('paws'); j.goTo(.62,.35,2.6,()=>{ if(!here()) return; S.forEach((l,i)=>when(120+i*620,()=>{ if(!here()) return; l.classList.add('in'); Sound.play('pick',i); nod(); })); when(400+S.length*620,()=>{ if(here()){ j.sit(-.2); j.bark(); Sound.play('bark'); } }); }); }); }
   async function how(G){
-    const row=PARTY.find(r=>r[0]===G.mode); stage.clear(); wash(row[1]); const a=stage.add(row[1],{x:2.8,fill:.36});
-    await screen('hand rules',`<div class="top"><span class="tag">How it goes</span>${pauseBtn}</div><div class="spot"></div><h1 class="big">${row[2]}</h1><ol class="how">${HOW[G.mode](G.players.length).map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol><button class="go press" data-ok><span>Let’s play</span></button>`,(el,done)=>{ a.leap(0,0,{t:.6,up:.9,then:()=>{ Sound.play('land'); a.happy(); }}); onTap($('[data-ok]',el),()=>done()); },{spot:{tall:2.6,wide:2,set:'shop'}});
+    const row=PARTY.find(r=>r[0]===G.mode); stage.clear(); wash(row[1]); const a=stage.add(row[1],{x:-2.8,fill:.36}), xmas=festive();
+    await screen('hand rules'+(xmas&&!reduced?' byjose':''),`<div class="top"><span class="tag">${xmas?'Jose the Feliz Navidog explains':'How it goes'}</span>${pauseBtn}</div><div class="spot"></div><h1 class="big">${row[2]}</h1><ol class="how">${HOW[G.mode](G.players.length).map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol><button class="go press" data-ok><span>Let’s play</span></button>`,(el,done)=>{ a.leap(xmas?-.52:0,0,{t:.6,up:.9,then:()=>{ Sound.play('land'); a.happy(); }}); onTap($('[data-ok]',el),()=>done());
+      if(xmas) explain(el); },{spot:{tall:2.6,wide:xmas?2.7:2,set:'shop'}});
   }
 
   /* ------------------------------------------------------------------ act it, hum it, say it */
@@ -103,9 +107,9 @@ export function makeParty(K){
       const deck=$('.deck',el), secs=$('.secs',el), drain=$('.drain',el), tally=$('[data-n]',el);
       const next=()=>{ cur=draw[kind](); const c=up=document.createElement('div'); c.className='paper'; c.innerHTML=`<div class="words">${cur.w}</div>${cur.s?`<p class="by">${cur.s}</p>`:''}${cur.no?`<p class="no"><span>Don’t say</span>${cur.no.map(w=>`<b>${esc(w)}</b>`).join('')}</p>`:''}${chips}`; deck.append(c); fill(c,kind==='act'?Math.min(76,innerWidth*.15):kind==='cha'?Math.min(104,innerWidth*.19):Math.min(120,innerWidth*.22),24); };
       const away=(c,fly)=>{ c.classList.add('gone'); const a=c.animate(fly,{duration:reduced?1:430,easing:'cubic-bezier(.5,0,.8,.4)',fill:'forwards'}); a.onfinish=()=>c.remove(); setTimeout(()=>c.remove(),900); };
-      $$('[data-p]',el).forEach(b=>onTap(b,()=>{ if(busy||quiet()) return; busy=true; const c=up, o=others.find(x=>x.id===b.dataset.p), r=c.getBoundingClientRect(), f=($('.face',b)||b).getBoundingClientRect(); got.push({...cur,by:o.id}); tally.textContent=`${got.length} so far`; c.style.setProperty('--fc',castById[o.id].c); c.classList.add('dunk'); Sound.play('splash'); Sound.note(Math.min(19,[0,2,4,7,9,12,14,16,19][Math.min(8,got.length-1)])); haptic(); b.classList.add('glad'); setTimeout(()=>b.classList.remove('glad'),500);
+      $$('[data-p]',el).forEach(b=>onTap(b,()=>{ if(busy||over||quiet()) return; busy=true; const c=up, o=others.find(x=>x.id===b.dataset.p), r=c.getBoundingClientRect(), f=($('.face',b)||b).getBoundingClientRect(); got.push({...cur,by:o.id}); tally.textContent=`${got.length} so far`; c.style.setProperty('--fc',castById[o.id].c); c.classList.add('dunk'); Sound.play('splash'); Sound.note(Math.min(19,[0,2,4,7,9,12,14,16,19][Math.min(8,got.length-1)])); haptic(); b.classList.add('glad'); setTimeout(()=>b.classList.remove('glad'),500);
         setTimeout(()=>{ away(c,[{transform:'none',opacity:1},{transform:`translate(${f.left+f.width/2-r.left-r.width/2}px,${f.top+f.height/2-r.top-r.height/2}px) scale(.12)`,opacity:.9}]); if(!over){ next(); setTimeout(()=>{ busy=false; },220); } },190); }));
-      onTap($('[data-skip]',el),()=>{ if(busy||quiet()) return; busy=true; away(up,[{transform:'none',opacity:1},{transform:'translateX(-120%) rotate(-14deg)',opacity:.6}]); next(); setTimeout(()=>{ busy=false; },260); });
+      onTap($('[data-skip]',el),()=>{ if(busy||over||quiet()) return; busy=true; away(up,[{transform:'none',opacity:1},{transform:'translateX(-120%) rotate(-14deg)',opacity:.6}]); next(); setTimeout(()=>{ busy=false; },260); });
       let over=false, said=99; (async()=>{ await wait(420); await countIn(el,''); next(); busy=false;
         clock(el,MINUTE,left=>{ const s=Math.ceil(left); drain.style.setProperty('--gone',1-left/MINUTE); if(s!==said){ said=s; secs.textContent=s; if(s<=10&&s>0){ el.classList.add('low'); Sound.note(s%2?-12:-5,.35); if(s<=3) haptic(); } } },async()=>{ over=true; busy=true; const c=$('.count',el); c.hidden=false; c.innerHTML='<b class="up">Time’s up</b>'; Sound.play('tin'); Sound.play('steal'); haptic(); if(up&&up.isConnected&&!up.classList.contains('gone')&&!up.classList.contains('dunk')) got.push({...cur,by:null}); await wait(1500); done(got); }); })();
     },{spot:{arrange(){}}});

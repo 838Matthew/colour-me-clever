@@ -3,6 +3,7 @@ import { T } from './turning.js';
 import { crown, paperHat, MATS, dress, lin } from './figures.js';
 import { Actor, Spring } from './moves.js';
 import { Jose } from './jose.js';
+import { festive } from './merry.js';
 import { Pot } from './pot.js';
 import { makeEnv } from './light.js';
 import { Tree, Snow, TREE } from './tree.js';
@@ -114,7 +115,7 @@ export class Stage{
   ready(ids,more=[]){ const next=()=>{ if(document.hidden) return setTimeout(next,600); const id=ids.shift(); if(id){ if(!(this.shelf&&this.shelf[id])&&!this.actors.some(a=>a.id===id)){ const a=new Actor(id); a.coat(0); this.keep(a); this.r.compile(a.root,this.cam,this.scene); } } else { const f=more.shift(); if(!f) return; const g=f(this); if(g) this.r.compile(g,this.cam,this.scene); } setTimeout(next,140); }; setTimeout(next,140); }
   clear(but){ [...this.actors].forEach(a=>a!==but&&this.remove(a)); this.noPots(); this.takeTin(); this.noPuppy(); this.blocks.clear(); this.board(0); this.benches([]); this.roomKey=null; this.wipe(); }
   wipe(){ if(this.prints){ this.prints.count=0; this.pn=0; } }
-  puppy(){ if(!this.jose){ this.jose=new Jose(); } if(!this.jose.on){ this.jose.on=true; this.scene.add(this.jose.root); } return this.jose; }
+  puppy(){ if(!this.jose) this.jose=new Jose(); this.jose.noel(festive()); if(!this.jose.on){ this.jose.on=true; this.scene.add(this.jose.root); } return this.jose; }
   // whoever j is, they've been in the paint: a print every few steps
   track(j,col){ this.trail=j?{j,x:j.x,side:1,col}:null; }
   print(x,z,yaw,side){ if(!this.prints){ const pad=(a,b,r,s=1)=>{ const g=new T.SphereGeometry(1,12,8); g.scale(r*s,.007,r); g.translate(a,0,b); return g; }; const g=merge([pad(0,.012,.046,1.15),pad(-.052,-.030,.020),pad(-.019,-.058,.021),pad(.019,-.058,.021),pad(.052,-.030,.020)]); this.prints=new T.InstancedMesh(g,new T.MeshPhysicalMaterial({color:'#fff',roughness:.14,clearcoat:1,clearcoatRoughness:.05}),40); this.prints.frustumCulled=false; this.prints.receiveShadow=true; this.pn=0; this.prints.count=0; this.scene.add(this.prints); }

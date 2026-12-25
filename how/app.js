@@ -76,7 +76,7 @@ function hello(){ sang=Date.now(); if(!XMAS||calm){ J.bark(2); return; } const P
 // later, when nothing has been tapped for a while, his head comes round the side of the screen
 function pop(){ if(!J||!XMAS||calm||J.pop||J.way||document.hidden||Date.now()-busy<16000||Date.now()-sang<42000) return; sang=Date.now(); const W=innerWidth, H=innerHeight, S=Math.min(W*.78,H*.46,520), c=nav.carol({top:H*.2,size:Math.min(W/5.2,H*.15,176)}); J.hide(); J.peek(Math.random()<.5?-1:1,{y:H*.6+S*.66,S,on:c.on,after:()=>{ c.end(); perch(80); }}); }
 addEventListener('pointerdown',e=>{ busy=Date.now(); nav?.Sound.unlock(); if(J?.pop){ J.hide(); perch(0); } else if(J?.hits(e.clientX,e.clientY)) J.bark(2); },true);
-import('./js/navidog.js').then(m=>{ nav=m; J=new m.Guide(document.body,calm); document.documentElement.classList.add('guided'); perch(calm?0:900); setInterval(pop,2000); }).catch(()=>{});
+import('./js/navidog.js').then(async m=>{ J=await new m.Guide(document.body,calm,true).ready(); nav=m; document.documentElement.classList.add('guided'); perch(calm?0:900); setInterval(pop,2000); }).catch(()=>{});
 
 /* ---- moving between pages: the new one runs down over the old ---- */
 let at={page:'front',step:0}, fit=()=>{};

@@ -479,3 +479,7 @@ h1.code{font-size:clamp(31px,8.9vw,58px);line-height:.95;margin:8px 0 13px}h1.co
 @media (max-height:640px) and (max-aspect-ratio:1/1){ .code [data-say]{font-size:37px} .code .digit{min-height:52px} }
 @media (min-width:700px) and (max-aspect-ratio:1/1){ .toys .digit{min-height:112px} .code .paint{aspect-ratio:1/.80} }
 @media (min-width:760px) and (min-aspect-ratio:1/1){ .toys .digit{min-height:clamp(54px,11.5vh,104px)} .code .paint{aspect-ratio:auto;min-height:clamp(46px,9.5vh,88px)} }
+
+/* the rules, one at a time, as Jose gives them */
+.byjose .how li{opacity:0;transform:translateX(26px)}.byjose .how li.in{opacity:1;transform:none;transition:transform .55s var(--spring),opacity .2s}
+.how span{text-wrap:pretty}

@@ -7,16 +7,24 @@ import { festive } from './merry.js';
 import { Sound } from './sound.js';
 const W=2.1, TOP=1.62, LOW=-.20, H=TOP-LOW, D=5.9, EYE=1.35, PI=Math.PI, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ease=t=>t*t*(3-2*t);
 export { festive, Sound };
+const breath=()=>new Promise(r=>setTimeout(r,34));
 export class Guide{
-  constructor(host,calm){
+  // built a piece at a time with a breath between, so whatever is on the screen keeps moving: await new Guide(host,calm,true).ready()
+  // without that last true he's built on the spot, which is what a phone still running the 25 December morning version asks for
+  constructor(host,calm,gently){
     this.calm=calm; const c=this.el=document.createElement('canvas'); c.className='jose'; c.setAttribute('aria-hidden','true'); c.style.transformOrigin=`50% ${TOP/H*100}%`; host.append(c);
     const r=this.r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true}); r.toneMapping=T.NeutralToneMapping; r.toneMappingExposure=1.02; r.shadowMap.enabled=true; r.shadowMap.type=T.PCFShadowMap; r.setClearColor(0,0);
-    const s=this.scene=new T.Scene(); s.environment=makeEnv(r); s.environmentIntensity=.95; const key=new T.DirectionalLight('#FFF4E4',2); key.position.set(-2.6,4.6,4.4); key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.radius=5; key.shadow.bias=-.0008; key.shadow.normalBias=.02; Object.assign(key.shadow.camera,{left:-1.2,right:1.2,top:1.5,bottom:-1,near:.5,far:12}); this.hemi=new T.HemisphereLight('#fff','#888',.42); s.add(key,this.hemi);
+    const s=this.scene=new T.Scene(); s.environmentIntensity=.95; const key=new T.DirectionalLight('#FFF4E4',2); key.position.set(-2.6,4.6,4.4); key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.radius=5; key.shadow.bias=-.0008; key.shadow.normalBias=.02; Object.assign(key.shadow.camera,{left:-1.2,right:1.2,top:1.5,bottom:-1,near:.5,far:12}); this.hemi=new T.HemisphereLight('#fff','#888',.42); s.add(key,this.hemi);
     const g=document.createElement('canvas'); g.width=g.height=128; const x=g.getContext('2d'), q=x.createRadialGradient(64,64,4,64,64,64); q.addColorStop(0,'rgba(8,2,24,.62)'); q.addColorStop(.45,'rgba(8,2,24,.30)'); q.addColorStop(1,'rgba(8,2,24,0)'); x.fillStyle=q; x.fillRect(0,0,128,128);
     this.shade=new T.Mesh(new T.PlaneGeometry(1.15,.86),new T.MeshBasicMaterial({map:new T.CanvasTexture(g),transparent:true,depthWrite:false,toneMapped:false})); this.shade.rotation.x=-PI/2; this.shade.position.set(.05,.002,0); s.add(this.shade);
     this.cam=new T.PerspectiveCamera(17,1,1,20); this.cam.position.set(0,EYE,D); const n=1/D; this.cam.projectionMatrix.makePerspective(-W/2*n,W/2*n,(TOP-EYE)*n,(LOW-EYE)*n,1,20); this.cam.projectionMatrixInverse.copy(this.cam.projectionMatrix).invert();
-    const j=this.j=new Jose(); j.noel(festive()); j.root.position.set(0,0,0); s.add(j.root); this.x=this.y=this.S=0; this.way=null; this.out=false; this.look={}; this.tilt=0; this.pop=null;
-    r.compile(s,this.cam); let was=0; const tick=now=>{ this.raf=requestAnimationFrame(tick); if(document.hidden||!this.out) return void(was=now); const dt=Math.min(.05,(now-was)/1000||.016); was=now; this.step(dt); this.draw(); }; this.raf=requestAnimationFrame(tick); }
+    this.x=this.y=this.S=0; this.way=null; this.out=false; this.look={}; this.tilt=0; this.pop=null; if(!gently){ s.environment=makeEnv(r); this.carve(); this.dress(); this.go(); } }
+  carve(){ this.j=new Jose(); }
+  dress(){ const j=this.j; j.noel(festive()); j.root.position.set(0,0,0); this.scene.add(j.root); }
+  go(){ let was=0; const tick=now=>{ this.raf=requestAnimationFrame(tick); if(document.hidden||!this.out) return void(was=now); const dt=Math.min(.05,(now-was)/1000||.016); was=now; this.step(dt); this.draw(); }; this.raf=requestAnimationFrame(tick); return this; }
+  // its last step draws one small picture nobody sees, so the first real one is quick
+  async ready(){ const {r,scene:s}=this; await breath(); s.environment=makeEnv(r); await breath(); this.carve(); await breath(); this.dress(); await breath();
+    await r.compileAsync(s,this.cam); await breath(); this.S=60; this.draw(); await breath(); return this.go(); }
   size(){ const S=Math.round(this.S), k=Math.min(devicePixelRatio||1,3,Math.sqrt(1.5e6/(W*S*H*S))); if(S===this.buf) return; if(this.buf&&this.way) return; this.buf=S; this.r.setPixelRatio(k); this.r.setSize(W*S,H*S,true); }
   draw(){ this.size(); this.el.style.transform=`translate3d(${this.x-W/2*this.buf}px,${this.y-TOP*this.buf}px,0) rotate(${this.tilt}rad) scale(${this.S/this.buf})`; this.r.render(this.scene,this.cam); }
   ground(c){ this.hemi.groundColor.set(c); }
@@ -35,7 +43,7 @@ export class Guide{
       this.S=w.S0+(w.S-w.S0)*k; if(t>=1){ this.way=null; j.trot=0; Object.assign(this,{x:w.x,y:w.y,S:w.S}); j.j.ear.t=0; if(!w.run){ j.j.squash.v-=3.6; j.j.ear.v-=6; Sound.play('land'); } this.pose(w.pose); w.then&&w.then(); } }
     this.shade.material.opacity=clamp(this.shade.material.opacity+((w&&!w.run?0:1)-this.shade.material.opacity)*dt*14,0,1); j.update(dt); }
   // his head comes round the side of the screen, he sings his name, and he's off again. on(i,round) hears each syllable; after() is told when he's gone
-  peek(side,{y,S,on,after}={}){ const j=this.j; if(this.calm) return; this.put(side<0?-S:innerWidth+S,y,S).show(); this.pose({yaw:-side*.30,sit:0}); this.pop={side,S,in:side<0?S*.03:innerWidth-S*.03,t:0,v:0,p:0,after}; j.script=[]; j.run([[.42,()=>j.sing(on)],[4.25,()=>{ if(this.pop) this.pop.go=true; }]]); return this; }
+  peek(side,{y,S,on,after}={}){ const j=this.j; if(this.calm) return; this.put(side<0?-S:innerWidth+S,y,S).show(); this.pose({yaw:-side*.30,sit:0}); this.pop={side,S,in:side<0?S*.03:innerWidth-S*.03,t:0,v:0,p:0,after}; j.script=[]; j.run([[.42,()=>{ j.sing(on); j.script.push([j.clock+3.83,()=>{ if(this.pop) this.pop.go=true; }]); }]]); return this; }
   duck(){ const p=this.pop; if(!p) return; this.pop=null; const j=this.j; j.script=[]; j.set({mouth:0,lean:0,headZ:0}); p.after&&p.after(true); this.tilt=0; }
   bark(n=1){ const j=this.j; for(let i=0;i<n;i++) setTimeout(()=>{ if(!i) Sound.play('bark'); j.bark(); if(!this.way) j.hopUp(1.7); },i*420); return this; }
   // not there: a shake of the head, so the hat swings
