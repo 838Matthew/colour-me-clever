@@ -220,11 +220,14 @@ async function gather(mode,players=[],same=false){
 /* ------------------------------------------------------------------ questions: a bag you draw from, and nothing comes back until the bag is empty */
 const Bag={ used:new Set(store.get('used',[])),
   // Christmas questions when the switch is on, ordinary ones when it isn't. One of Today's five stays out of the quiz until its day is over
-  pool(c,xm=yule.on){ const now=five.today(), dull=new Set(store.get('dull',[])), all=BANK.filter(q=>q.c===c&&(xm?q.x&&!(DUE[q.id]>=now):!q.d)), left=all.filter(q=>!dull.has(q.id)); return left.length||xm?left:all; },
+  pool(c,xm=yule.on){ const now=five.today(), dull=new Set(store.get('dull',[])), all=BANK.filter(q=>q.c===c&&(xm?q.x:!q.d)&&!(DUE[q.id]>=now&&DUE[q.id]<now+4)), left=all.filter(q=>!dull.has(q.id)); return left.length||xm?left:all; },
   fresh(c,xm){ return this.pool(c,xm).filter(q=>!this.used.has(q.id)); },
-  draw(c,l){ let from=this.fresh(c); if(!from.length&&yule.on) from=this.fresh(c,false); if(!from.length){ from=this.pool(c,false); from.forEach(q=>this.used.delete(q.id)); }
-    const best=Math.min(...from.map(q=>Math.abs(q.l-l)*2+(q.l>l?1:0))), q=pick(from.filter(q=>Math.abs(q.l-l)*2+(q.l>l?1:0)===best)); this.used.add(q.id); store.set('used',[...this.used]); return q; },
-  has(c,l){ return this.fresh(c).some(q=>q.l===l); } };
+  // how hard the next one should be, 1 to 4. Mostly things that people know, with an odd one to guess at here and there: never two of those running, and always one they'll know after one that beat everybody. `far` is how far on the game is, 0 to 1
+  last:1, beaten:false,
+  next(far=0,kind=1){ const r=Math.random(); if(kind===2) return this.beaten&&this.last>2||this.last>3?2:r<.35?2:r<.85?3:4; return !this.beaten&&this.last<2&&r<[.12,.34][kind]+far*.2?2:1; },
+  draw(c,l){ let from=this.fresh(c); if(yule.on&&!from.some(q=>q.l===l)) from=this.fresh(c,false); if(!from.length){ from=this.pool(c,false); from.forEach(q=>this.used.delete(q.id)); }
+    const best=Math.min(...from.map(q=>Math.abs(q.l-l)*2+(q.l>l?1:0))), q=pick(from.filter(q=>Math.abs(q.l-l)*2+(q.l>l?1:0)===best)); this.used.add(q.id); store.set('used',[...this.used]); this.last=q.l; this.beaten=false; return q; },
+  has(c,l){ return this.fresh(c).some(q=>q.l===l)||yule.on&&this.fresh(c,false).some(q=>q.l===l); } };
 const subs=new Subjects(store);
 
 /* ------------------------------------------------------------------ good question or dull one? One tap. A dull one never comes up on this phone again, and its subject comes up a bit less */
@@ -307,11 +310,11 @@ function closeUp(el){ const kids=[...$$('.ans',el),$('.q',el)], was=new Map(kids
 /* right or wrong */
 async function takeTurn(p,G){
   wash(p.id); await handover(p,G);
-  const c=await subject(p,G); let lvl=Math.max(1,levelOf(p)-(p.head?1:0)), q, r;
-  do{ q=Bag.draw(c,lvl); r=await ask(p,q,G); } while(r.swap);
+  const c=await subject(p,G); let q, r;
+  do{ q=Bag.draw(c,Bag.next(p.coats/p.goal,p.head?0:1)); r=await ask(p,q,G); } while(r.swap);
   let winner=null;
   if(r.ok) winner=p; else winner=await steal(p,q,r,G);
-  p.missed=winner===p?0:(p.missed||0)+1;
+  p.missed=winner===p?0:(p.missed||0)+1; Bag.beaten=!winner;
   if(winner){ await reveal(r,true); await paintUp(winner,p,G,{from:winner.coats/winner.goal,to:++winner.coats/winner.goal,say:winner.coats===winner.goal?`${winner.name} is fully coated`:`${winner.name}’s ${nth[winner.coats-1]} coat`}); }
   await story(p,q,winner,G); stage.remove(p.actor); stage.noPuppy(); return winner;
 }
@@ -465,9 +468,9 @@ class Party{
   leader(){ return Game.prototype.leader.call(this); }
   save(){ store.set('game',{mode:this.mode,n:this.n,cats:this.cats,tied:this.tied,players:this.players.map(({actor,...p})=>p)}); }
   async play(){
-    while(true){ this.save(); const who=this.tied?this.players.filter(p=>this.tied.includes(p.id)):this.players, top=Math.max(...who.map(p=>p.coats/p.goal)), lvl=this.tied?3:Math.min(3,Math.floor(top*3)+1);
-      if(!this.cats.length) this.cats=shuffle(subs.on); wash((this.leader()||pick(who)).id); let q,order; do{ q=Bag.draw(this.cats[0],lvl); order=shuffle(q.o.map((t,i)=>({t,ok:i===0}))); if(q.o.every(t=>/^[\d,.]+\D*$/.test(t))) order.sort((a,b)=>parseFloat(a.t.replace(/,/g,''))-parseFloat(b.t.replace(/,/g,''))); }while(await this.read(q,order,who)==='swap');
-      this.cats.shift(); this.n++; const right=await this.mark(q,order,who), solo=right.length===1&&who.length>2&&!this.tied;
+    while(true){ this.save(); const who=this.tied?this.players.filter(p=>this.tied.includes(p.id)):this.players, top=Math.max(...who.map(p=>p.coats/p.goal));
+      if(!this.cats.length) this.cats=shuffle(subs.on); wash((this.leader()||pick(who)).id); let q,order; do{ q=Bag.draw(this.cats[0],this.tied?2:Bag.next(top)); order=shuffle(q.o.map((t,i)=>({t,ok:i===0}))); if(q.o.every(t=>/^[\d,.]+\D*$/.test(t))) order.sort((a,b)=>parseFloat(a.t.replace(/,/g,''))-parseFloat(b.t.replace(/,/g,''))); }while(await this.read(q,order,who)==='swap');
+      this.cats.shift(); this.n++; const right=await this.mark(q,order,who); Bag.beaten=!right.length; const solo=right.length===1&&who.length>2&&!this.tied;
       if(this.tied){ if(right.length===1){ this.winner=right[0].id; } else if(right.length) this.tied=right.map(p=>p.id); }
       else { right.forEach(p=>{ p.was=p.coats; p.coats=Math.min(p.goal,p.coats+(solo?2:1)); }); const done=this.players.filter(p=>p.coats>=p.goal); if(done.length===1) this.winner=done[0].id; else if(done.length) this.tied=done.map(p=>p.id); }
       await this.paint(who,right,solo); if(this.winner) break; }

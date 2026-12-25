@@ -87,7 +87,7 @@ export function makePhones(K){
   }
   function show(r,s){ if(s.ph==='lobby') return lobby(r,s); if(s.ph==='b') return Big.pads(r,s,me,mine); if(s.ph==='q') return question(r,s); if(s.ph==='m') return result(r,s); return ending(r,s); }
   // draw a question. Everyone who's here is in
-  function deal(r,s){ const who=r.playing.map(p=>p.pid), tied=s.tied&&s.tied.filter(p=>who.includes(p)), pts=s.pts||{}, top=Math.max(0,...who.map(p=>(pts[p]||0)/s.goal)), lvl=tied?3:Math.min(3,Math.floor(top*3)+1), cats=s.cats?.length?s.cats:shuffle(subs.on); let q; for(let i=0;i<30;i++){ q=Bag.draw(cats[0],lvl); if(!(s.used||[]).includes(q.id)) break; }
+  function deal(r,s){ const who=r.playing.map(p=>p.pid), tied=s.tied&&s.tied.filter(p=>who.includes(p)), pts=s.pts||{}, top=Math.max(0,...who.map(p=>(pts[p]||0)/s.goal)), cats=s.cats?.length?s.cats:shuffle(subs.on); let q; Bag.last=byId[s.q]?.l||1; Bag.beaten=!!s.right&&!s.right.length; const lvl=tied?2:Bag.next(top); for(let i=0;i<30;i++){ q=Bag.draw(cats[0],lvl); if(!(s.used||[]).includes(q.id)) break; }
     let o=shuffle([0,1,2,3]); if(q.o.every(t=>/^[\d,.]+\D*$/.test(t))) o.sort((a,b)=>parseFloat(q.o[a].replace(/,/g,''))-parseFloat(q.o[b].replace(/,/g,'')));
     return {ph:'q',f:s.f,host:s.host,goal:s.goal,n:(s.n||0)+1,q:q.id,o,who:tied?.length?tied:who,pts,tied:tied?.length?tied:null,used:[...(s.used||[]),q.id].slice(-120),cats:cats.slice(1),away:s.away||[],ak:s.ak||0}; }
 

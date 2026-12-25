@@ -29,7 +29,7 @@ export function makeShow(K){
   const mins=(keys,G,bet)=>Math.max(3,Math.round((keys.reduce((s,k)=>s+R[k].secs(G.players.length)*count(k,G)+32,0)+(bet?70:0)+30)/60));
 
   /* ------------------------------------------------------------------ how hard. Gentle and Fiendish still slip in one of the next size up or down, to keep it lively, and Mixed leaves the hardest ones out */
-  const levelNow=(S,i)=>S.level===0?(i%4===3?2:1):S.level===2?(i%4===0?2:3):[1,2,1,2][i%4];
+  const levelNow=(S,i)=>S.level===0?1:S.level===2?(i%4===0?2:3):[1,1,2,1][i%4];
   const suits=(S,i)=>{ const l=levelNow(S,i); return x=>{ const v=typeof x[x.length-1]==='number'?x[x.length-1]:x[3]; return l===1?v===1:l===3?v>=2:v<=2; }; };
 
   // for the shouting rounds, which are hard enough already: only things everybody knows, and now and then one that most people do. Fiendish has the rest
@@ -86,8 +86,8 @@ export function makeShow(K){
     return right;
   }
   async function ask(G,S,k,draw){
-    let got; do{ got=await fingers(G,S,k,draw()); }while(got==='swap'); const solo=got.length===1&&G.players.length>2; got.forEach(p=>give(p,solo?2:1,solo?'solo':'right')); }
-  function subject(G,S,k){ return ask(G,S,k,()=>Bag.draw(R[k].cat,levelNow(S,S.i))); }
+    let got; do{ got=await fingers(G,S,k,draw()); }while(got==='swap'); Bag.beaten=!got.length; const solo=got.length===1&&G.players.length>2; got.forEach(p=>give(p,solo?2:1,solo?'solo':'right')); }
+  function subject(G,S,k){ return ask(G,S,k,()=>Bag.draw(R[k].cat,Bag.next(0,S.level))); }
   function pun(G,S,k){ return ask(G,S,k,()=>{ const [q,a,o]=deal('pun',PUNS,suits(S,S.i)); return {q,o:[a,...o],s:'',c:9}; }); }
   function odd(G,S,k){ return ask(G,S,k,()=>{ const [o,s,src]=deal('odd',ODD,suits(S,S.i)); return {q:'Which is the odd one out?',o,s,src,c:9}; }); }
 
@@ -166,7 +166,7 @@ export function makeShow(K){
   /* ------------------------------------------------------------------ closest wins. The last to guess has it easiest, so that moves round */
   const say=(n,u)=>u===''&&n>999&&n<2700?String(n):n.toLocaleString('en-GB');
   async function close(G,S,k){
-    const [id,n,unit]=deal('close',CLOSEST,x=>{ const l=byId[x[0]]?.l||2, v=levelNow(S,S.i); return !!byId[x[0]]&&(v===1?l<=2:v===3?l>=2:true); }), q=byId[id], P=G.players, from=S.i%P.length, L=[...P.slice(from),...P.slice(0,from)], got={}; stage.clear(); stage.dressSet(null); wash(paper(R[k]));
+    const [id,n,unit]=deal('close',CLOSEST,x=>{ const l=byId[x[0]]?.l||2, v=levelNow(S,S.i); return !!byId[x[0]]&&(v===3?l>=2:l<=3); }), q=byId[id], P=G.players, from=S.i%P.length, L=[...P.slice(from),...P.slice(0,from)], got={}; stage.clear(); stage.dressSet(null); wash(paper(R[k]));
     await screen('wide guess',`${topTag(G,S,k)}<h1 class="q">${esc(q.q)}</h1><div class="crowd guessers n${L.length}">${L.map(p=>`<button class="press" data-p="${p.id}" data-snd="pick">${faceOf(p)}<em>?</em></button>`).join('')}</div><p class="lede asker"></p><div class="numpad">${[1,2,3,4,5,6,7,8,9,'x',0,'ok'].map(d=>`<button class="press ${d==='ok'?'go':'glass'}" data-d="${d}" ${d==='x'?'aria-label="Rub out"':''}><span>${d==='x'?'⌫':d==='ok'?'OK':d}</span></button>`).join('')}</div>`,(el,done)=>{
       let at=0, v=''; const who=$('.asker',el), ok=$('[data-d=ok]',el); const show=()=>{ const p=L[at]; $$('[data-p]',el).forEach((b,i)=>{ const x=L[i], t=i===at?v:got[x.id]; b.classList.toggle('now',i===at); $('em',b).textContent=t===''||t==null?'?':say(+t,unit); }); who.innerHTML=v===''?`${esc(p.name)}, what do you think?`:`<b>${say(+v,unit)}</b>${unit?' '+esc(unit):''}`; ok.disabled=v===''; };
       $$('[data-d]',el).forEach(b=>onTap(b,()=>{ const d=b.dataset.d; if(d==='x') v=v.slice(0,-1); else if(d==='ok'){ if(v==='') return; got[L[at].id]=+v; const nx=L.findIndex(p=>got[p.id]==null); if(nx<0) return done(); at=nx; v=''; Sound.play('chosen'); } else if(v.length<7) v=v==='0'?d:v+d; show(); }));
@@ -197,7 +197,7 @@ export function makeShow(K){
   async function splash(G,S){
     const P=G.players, c=pick(SUBJECTS.map((_,i)=>i)), most=p=>Math.max(3,p.coats), put={}; P.forEach(p=>put[p.id]=1); stage.clear(); stage.dressSet(null); wash(paper(R['s'+c]));
     await screen('wide bets',`<div class="top"><span class="tag">The last splash</span>${pauseBtn}</div><div class="about"><img src="img/s-${c}.webp" alt=""><h1 class="big">One question on ${esc(SUBJECTS[c])}</h1></div><p class="lede">How much paint will you bet? Right, and you win it. Wrong, and it’s gone.</p><div class="stakes n${P.length}">${P.map(p=>`<div class="stake" data-s="${p.id}">${faceOf(p)}<span>${esc(p.name)}<small>${p.t&&/s$/.test(p.name)?'have':'has'} ${p.coats}</small></span><button class="round glass press" data-by="-1" aria-label="Less">−</button><b>1</b><button class="round glass press" data-by="1" aria-label="More">+</button><button class="chip glass press" data-all><span>All in</span></button></div>`).join('')}</div><button class="go press" data-ok><span>Bets are in</span></button>`,(el,done)=>{ $$('.stake',el).forEach(s=>{ const p=P.find(x=>x.id===s.dataset.s), b=$('b',s), set=v=>{ put[p.id]=clamp(v,1,most(p)); b.textContent=put[p.id]; b.classList.remove('pop'); b.offsetWidth; b.classList.add('pop'); s.classList.toggle('mad',put[p.id]===most(p)); }; $$('[data-by]',s).forEach(x=>onTap(x,()=>{ set(put[p.id]+ +x.dataset.by); Sound.note(put[p.id],.3); })); onTap($('[data-all]',s),()=>{ set(most(p)); Sound.play('pour'); }); }); onTap($('[data-ok]',el),()=>done()); if(G.link){ el.classList.add('linked'); $$('.stake b',el).forEach(b=>b.textContent='?'); G.link.collect(el,{pad:'bet',subj:SUBJECTS[c],max:Object.fromEntries(P.map(p=>[p.pid,most(p)]))},P,45,p=>{ $(`[data-s="${p.id}"] b`,el).textContent='In'; }).then(async g=>{ P.forEach(p=>{ put[p.id]=clamp(g[p.pid]||1,1,most(p)); }); for(const p of P){ const b=$(`[data-s="${p.id}"] b`,el); if(!b) return; b.textContent=put[p.id]; b.classList.add('pop'); Sound.note(put[p.id],.5); await wait(reduced?200:620); } await wait(1100); done(); }); } },{spot:{arrange(){}}});
-    let got; do{ got=await fingers(G,S,null,Bag.draw(c,S.level===0?1:S.level===2?3:2),{keep:true,tag:`<div class="top"><span class="tag">The last splash</span>${pauseBtn}</div>`}); }while(got==='swap');
+    let got; do{ got=await fingers(G,S,null,Bag.draw(c,S.level===2?2:1),{keep:true,tag:`<div class="top"><span class="tag">The last splash</span>${pauseBtn}</div>`}); }while(got==='swap');
     P.forEach(p=>{ p.was=p.coats; const v=put[p.id]; if(got.includes(p)){ p.coats+=v; p.st=p.st||{}; p.st.splash=Math.max(p.st.splash||0,v); } else { p.coats=Math.max(0,p.coats-v); p.st=p.st||{}; p.st.spill=Math.max(p.st.spill||0,v); } }); S.done=1; G.save();
     await table(G,got.length===P.length?'Everybody wins their bet':got.length?`${list(got.map(p=>p.name))} ${got.length>1?'win their':got[0].t&&/s$/.test(got[0].name)?'win the':'wins the'} bet`:'Splat. Everybody loses',{tag:'The last splash',next:'Now, the silly prizes'});
   }
