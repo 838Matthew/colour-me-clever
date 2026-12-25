@@ -69,11 +69,11 @@ export function makeParty(K){
 
   /* how it goes, in three lines, read out once */
   const HOW={
-    scene:()=>['The cast acts out a famous story, a legend or a moment in history. Badly.','Shout out what it is. Tap whoever gets it first.','That’s two coats of paint, or one if you needed the clue.'],
-    film:()=>['The cast acts out a scene from a film. They’re made of wood, and it shows.','Shout out the film. Tap whoever gets it first.','That’s two coats of paint, or one if you needed the clue.'],
-    acts:()=>['The cast acts out a well-known saying, and takes it far too literally.','Shout out the saying. Tap whoever gets it first.','That’s two coats of paint, or one if you needed the clue.'],
-    under:()=>['There’s a famous picture under the paint, and the paint is running off.','Shout out what it is. Tap whoever gets it first.','Three coats if you’re quick, then two, then one.'],
-    tune:()=>['The cast plays you the start of a tune. Everybody knows it. Probably.','Shout out its name. Tap whoever gets it first.','Three coats if you’re quick, then two, then one.'],
+    scene:()=>['The cast acts out a famous story, a legend or a moment in history. Badly.','Shout out what it is. Then look at the answer, and tap whoever got it.','That’s two coats of paint, or one if you needed any help.'],
+    film:()=>['The cast acts out a scene from a film. They’re made of wood, and it shows.','Shout out the film. Then look at the answer, and tap whoever got it.','That’s two coats of paint, or one if you needed any help.'],
+    acts:()=>['The cast acts out a well-known saying, and takes it far too literally.','Shout out the saying. Then look at the answer, and tap whoever got it.','That’s two coats of paint, or one if you needed any help.'],
+    under:()=>['There’s a famous picture under the paint, and the paint is running off.','Shout out what it is. Then look at the answer, and tap whoever got it.','Three coats if you’re quick, then two, then one.'],
+    tune:()=>['The cast plays you the start of a tune. Everybody knows it. Probably.','Shout out its name. Then look at the answer, and tap whoever got it.','Three coats if you’re quick, then two, then one.'],
     act:n=>['Take the phone and choose: charades, act it, hum it or say it.','You’ve got a minute. They need the title, or the words in bold.',n>2?'Tap whoever guesses it. You both get a coat.':'Every card they guess is a coat for you.'],
     who:()=>['One of you looks away. Everybody else sees who they are.','They ask, you tap yes or no. A wrong guess uses up a question too.','The sooner they get it, the more coats they win.'],
     off:()=>['Pass the phone round. Everybody sees the word, except one of you. That one’s Off Colour.','Say one word each about it. Off Colour has to bluff.','On three, all point at who you think it is.'],
@@ -88,20 +88,6 @@ export function makeParty(K){
     const row=PARTY.find(r=>r[0]===G.mode); stage.clear(); wash(row[1]); const a=stage.add(row[1],{x:-2.8,fill:.36}), xmas=festive();
     return screen('hand rules'+(xmas&&!reduced?' byjose':''),`<div class="top"><span class="tag">${xmas?'Jose the Feliz Navidog':'How it goes'}</span>${pauseBtn}</div><div class="spot"></div><h1 class="big">${row[2]}</h1><ol class="how">${HOW[G.mode](G.players.length).map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol><button class="go press" data-ok><span>Let’s play</span></button>`,(el,done)=>{ a.leap(xmas?-.52:0,0,{t:.6,up:.9,then:()=>{ Sound.play('land'); a.happy(); }}); onTap($('[data-ok]',el),()=>done());
       if(xmas) explain(el); },{spot:{tall:2.6,wide:xmas?2.7:2,set:'shop'},back:!G.turn});
-  }
-
-  /* ------------------------------------------------------------------ the cast acts it out: stories, films and sayings */
-  async function scene(G){
-    const P=G.players, kind=G.mode, [{Drama},{ACTED,listOf,sceneOf}]=await Promise.all([import('./drama.js'),import('./acted.js')]), L=await listOf(kind), {ask,one}=ACTED[kind], D=new Drama(stage), spot={arrange:(r,now)=>D.fit({x:r.left,y:r.top,w:r.width,h:r.height},now)};
-    while(G.turn<G.len){ G.save(); const s=sceneOf(kind,deal(kind,L)); stage.clear(); stage.dim(0); wash({id:s.id,c:s.c,deep:s.deep,on:s.on||'#FFFFFF'}); D.play(s); let clue=false;
-      const by=await screen('scene',`<div class="top"><span class="tag">${one} ${G.turn+1} of ${G.len}</span>${pauseBtn}</div><h1 class="big">${ask}</h1><div class="spot"></div><p class="lede clue" data-l>Shout it out. Tap whoever gets it.</p><div class="crowd guessers n${P.length}">${P.map(o=>`<button class="press" data-p="${o.id}" data-snd="pick">${faceOf(o)}${esc(o.name)}</button>`).join('')}</div><div class="row"><button class="alt glass press" data-none><span>We give up</span></button><button class="alt glass press" data-clue data-snd="swap"><span>Clue, please</span></button></div>`,(el,done)=>{
-        onTap($('[data-clue]',el),()=>{ if(clue) return; clue=true; const l=$('[data-l]',el); l.textContent=s.tag; l.classList.add('told'); $('[data-clue]',el).style.visibility='hidden'; Sound.play('letter',4); });
-        $$('[data-p]',el).forEach(b=>onTap(b,()=>done(b.dataset.p))); onTap($('[data-none]',el),()=>done('')); },{spot});
-      const who=P.find(p=>p.id===by), pts=who?clue?1:2:0; P.forEach(p=>p.was??=p.coats); if(who) who.coats+=pts; G.turn++; G.save(); Sound.play(who?'right':'wrong'); if(who) stage.burst(0,1.6,[castById[who.id].c,'#FFFFFF'],46);
-      const over=G.turn>=G.len, rest=over||G.turn%(kind==='acts'?4:3)===0;
-      await screen('scene answer',`<div class="top"><span class="tag">${who?`${cap(num(pts))} coat${pts===1?'':'s'} for ${esc(who.name)}`:'Nobody got it'}</span>${pauseBtn}</div><h1 class="big">${esc(s.a)}</h1><div class="spot"></div><div class="story glass"><p class="lede">${esc(s.story)}</p>${s.from?`<p class="src">Checked against ${esc(s.from)}.</p>`:''}</div><button class="go press" data-ok><span>${rest?'See the paint':`Next ${one.toLowerCase()}`}</span></button>`,(el,done)=>onTap($('[data-ok]',el),()=>done()),{spot});
-      if(rest){ stage.clear(); const l=G.lead(); await table(G,l?`${l.name} is out in front`:'Level at the top',{tag:over?`That was the last ${one.toLowerCase()}`:`${cap(num(G.len-G.turn))} ${one.toLowerCase()}s to go`,next:over?'See who won':`Next ${one.toLowerCase()}`}); } }
-    stage.clear();
   }
 
   /* ------------------------------------------------------------------ act it, hum it, say it */
@@ -287,7 +273,7 @@ export function makeParty(K){
   /* ------------------------------------------------------------------ a game */
   const show=async G=>{ const {makeShow}=await import('./show.js'); return (shows??=makeShow({...K,deal,table,countIn,faceOf,num,cap}))(G); }; let shows=null;
   const only=k=>G=>{ if(!G.show) G.show={keys:[k],level:1,bet:false,only:true,r:0,i:0}; return show(G); };
-  const GAMES={show,under:only('under'),tune:only('tune'),scene,film:scene,acts:scene,act,who,off,mix,point,know}, SAY_IT={show:'The cleverest person in the room, tonight.',scene:'Knows a drama when they see one.',film:'Should be reviewing films for a living.',under:'Ought to be running a gallery.',tune:'Perfect pitch, and doesn’t mind who knows it.',acts:'Never lost for words.',act:'Nobody performs it better.',who:'Nobody asks a better question.',off:'Never believe that face again.',mix:'The best eye for colour in the room.',point:'Pointed at more than anybody. That’s fame.',know:'Knows everybody here inside out.'};
+  const GAMES={show,under:only('under'),tune:only('tune'),scene:only('scene'),film:only('film'),acts:only('acts'),act,who,off,mix,point,know}, SAY_IT={show:'The cleverest person in the room, tonight.',scene:'Knows a drama when they see one.',film:'Should be reviewing films for a living.',under:'Ought to be running a gallery.',tune:'Perfect pitch, and doesn’t mind who knows it.',acts:'Never lost for words.',act:'Nobody performs it better.',who:'Nobody asks a better question.',off:'Never believe that face again.',mix:'The best eye for colour in the room.',point:'Pointed at more than anybody. That’s fame.',know:'Knows everybody here inside out.'};
   const FULL={show:(l,n,G)=>Math.max(4,Math.ceil((G.show?.keys.length||3)*l*1.5/n)),scene:(l,n)=>Math.max(3,Math.ceil(l*3.4/n)),film:(l,n)=>Math.max(3,Math.ceil(l*3.4/n)),acts:(l,n)=>Math.max(3,Math.ceil(l*3.4/n)),under:(l,n)=>Math.max(3,Math.ceil(l*4/n)),tune:(l,n)=>Math.max(3,Math.ceil(l*4/n)),act:(l,n)=>l*(n>2?10:6),who:l=>l*3,off:l=>Math.ceil(l*1.2),mix:l=>l*100,point:(l,n)=>Math.ceil(l*1.8/n),know:(l,n)=>Math.max(2,Math.ceil(l*(n-1)*.7))}; // about what it takes to win, so the paint climbs at a sensible speed
   class Room{
     constructor(s){ Object.assign(this,{turn:0,told:false,log:[]},s); }

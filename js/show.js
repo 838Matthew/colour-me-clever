@@ -6,7 +6,7 @@ const LEVELS=[['Gentle','Everyone can join in'],['Mixed','A bit of everything'],
 const MOST=6;
 
 export function makeShow(K){
-  const {BACK,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,wash,castById,CAST,pauseBtn,lineUp,roll,when,haptic,list,reduced,tk,sizeQ,Bag,BANK,SUBJECTS,hue,mark,byTaste,votes,voteOn,deal,table,countIn,faceOf,num,cap,splitPaint}=K;
+  const {BACK,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,wash,castById,CAST,pauseBtn,lineUp,roll,when,haptic,list,reduced,tk,sizeQ,Bag,BANK,SUBJECTS,hue,mark,byTaste,votes,voteOn,deal,table,countIn,faceOf,num,cap,splitPaint,festive}=K;
   const byId=Object.fromEntries(BANK.map(q=>[q.id,q])), plural=(n,w)=>`${num(n)} ${w}${n===1?'':'s'}`, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
   /* ------------------------------------------------------------------ the rounds. secs: about how long one question takes, with n of you */
@@ -28,9 +28,12 @@ export function makeShow(K){
   const paper=r=>({id:'round-'+r.c,c:r.c,deep:dark(r.c,.46),on:r.on||'#FFFFFF'}), dark=(h,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-t)).toString(16).padStart(2,'0')).join('');
   const mins=(keys,G,bet)=>Math.max(3,Math.round((keys.reduce((s,k)=>s+R[k].secs(G.players.length)*count(k,G)+32,0)+(bet?70:0)+30)/60));
 
-  /* ------------------------------------------------------------------ how hard. Gentle and Fiendish still slip in one of the next size up, to keep it lively */
-  const levelNow=(S,i)=>S.level===0?(i%4===3?2:1):S.level===2?(i%4===0?2:3):[1,2,2,3][i%4];
+  /* ------------------------------------------------------------------ how hard. Gentle and Fiendish still slip in one of the next size up or down, to keep it lively, and Mixed leaves the hardest ones out */
+  const levelNow=(S,i)=>S.level===0?(i%4===3?2:1):S.level===2?(i%4===0?2:3):[1,2,1,2][i%4];
   const suits=(S,i)=>{ const l=levelNow(S,i); return x=>{ const v=typeof x[x.length-1]==='number'?x[x.length-1]:x[3]; return l===1?v===1:l===3?v>=2:v<=2; }; };
+
+  // for the shouting rounds, which are hard enough already: only things everybody knows, and now and then one that most people do. Fiendish has the rest
+  const famous=(S,i)=>S.level===2?(l=>l>=2):S.level===1&&i%4===2?(l=>l===2):(l=>l===1);
 
   /* ------------------------------------------------------------------ choosing */
   async function choose(G){
@@ -88,69 +91,76 @@ export function makeShow(K){
   function pun(G,S,k){ return ask(G,S,k,()=>{ const [q,a,o]=deal('pun',PUNS,suits(S,S.i)); return {q,o:[a,...o],s:'',c:9}; }); }
   function odd(G,S,k){ return ask(G,S,k,()=>{ const [o,s,src]=deal('odd',ODD,suits(S,S.i)); return {q:'Which is the odd one out?',o,s,src,c:9}; }); }
 
-  /* ------------------------------------------------------------------ shout it out. Two coats, or one once you've had the clue */
-  async function shout(G,S,k,{title,body,clue,a,tag,setup,spot={arrange(){}},cls=''}){
-    const P=G.players; let told=false;
-    const by=await screen('scene shout '+cls,`${topTag(G,S,k)}<h1 class="big">${title}</h1>${body}<p class="lede clue" data-l>${G.link?'Know it? Hit your buzzer.':'Shout it out. Tap whoever gets it.'}</p><div class="crowd guessers n${P.length}">${P.map(o=>`<button class="press" data-p="${o.id}" data-snd="pick">${faceOf(o)}${esc(o.name)}</button>`).join('')}</div><div class="row"><button class="alt glass press" data-none><span>We give up</span></button><button class="alt glass press" data-clue><span>Clue, please</span></button></div>`,(el,done)=>{ setup?.(el);
-        onTap($('[data-clue]',el),()=>{ if(told) return; told=true; const l=$('[data-l]',el); l.textContent=clue; l.classList.add('told'); $('[data-clue]',el).style.visibility='hidden'; Sound.play('letter',4); });
-        $$('[data-p]',el).forEach(b=>onTap(b,()=>done(b.dataset.p))); onTap($('[data-none]',el),()=>done('')); G.link?.shout(el,{ask:title,answer:a,every:13,limit:38,auto:()=>$('[data-clue]',el)?.click(),done}); },{spot});
-    return [P.find(p=>p.id===by),told?1:2];
+  /* ------------------------------------------------------------------ shout it out. Everybody sees the answer first, and then you say who got it. Every bit of help makes it worth less */
+  const faces=(P,on='')=>`<div class="crowd guessers n${P.length}">${P.map(o=>`<button class="press" data-p="${o.id}" data-snd="pick" ${on}>${faceOf(o)}${esc(o.name)}</button>`).join('')}</div>`;
+  const coats=n=>`${num(n)} coat${n===1?'':'s'}`;
+  // what can be asked for, in order: [what the button says, what it does, true if it can be asked for again and again]
+  const clueFor=t=>['Clue, please',(el,l)=>{ l.textContent=t; l.classList.add('told'); Sound.play('letter',4); }];
+  const fourOf=L=>['Four to choose from',(el)=>{ const f=$('.four',el); f.innerHTML=L.map(t=>`<span>${esc(t)}</span>`).join(''); el.classList.add('choosing'); f.hidden=false; dispatchEvent(new Event('resize')); Sound.play('letter',2); }];
+  // the answer and three neighbours from the same part of the list, none of them more obscure than it has to be
+  const four=(L,x)=>{ const i=L.indexOf(x), same=(a,b)=>a.startsWith(b)||b.startsWith(a), ok=y=>!same(y.a,x.a)&&y.l<=Math.max(2,x.l), near=L.filter((y,j)=>Math.abs(j-i)<=16&&(y.part||'')===(x.part||'')&&ok(y)), out=shuffle(near).slice(0,3); while(out.length<3){ const y=pick(L); if(ok(y)&&!out.some(z=>same(z.a,y.a))) out.push(y); } return shuffle([x,...out]).map(y=>y.a); };
+  async function shout(G,S,k,{title,body,helps,worth=at=>at?1:2,start,setup,spot={arrange(){}},cls='',every=13,limit=38,hush}){
+    const P=G.players, tried=[]; let at=0;
+    await screen('scene shout '+cls,`${topTag(G,S,k)}<h1 class="big">${title}</h1>${body}<p class="lede clue" data-l>${start||(G.link?'Know it? Hit your buzzer.':'Shout it out, then see who’s right.')}</p><div class="four" hidden></div>${G.link?faces(P):''}<div class="row"><button class="alt glass press" data-help data-snd="swap"><span></span></button><button class="go press" data-show><span>Show the answer</span></button></div>`,(el,done)=>{
+      const h=$('[data-help]',el), l=$('[data-l]',el), next=()=>{ const x=helps[at]; h.style.visibility=x?'':'hidden'; if(x) $('span:last-child',h).textContent=x[0]; };
+      const help=async()=>{ const x=helps[at]; if(!x||h.disabled) return; if(!x[2]) at++; h.disabled=true; await x[1](el,l); if(!el.isConnected) return; h.disabled=false; next(); };
+      next(); setup?.(el,h); onTap(h,help); onTap($('[data-show]',el),()=>done()); G.link?.shout(el,{ask:title,tried,every,limit,auto:help,hush:()=>{ hush?.(); h.disabled=false; },done}); },{spot});
+    return [tried,worth(at)];
   }
-  // the answer. If whoever shouted had it wrong, the paint comes straight back off them
-  async function told(G,S,k,who,pts,{answer,story,src='',above='',spot,cls='',setup}){
-    const more=S.i+1<count(k,G); if(who){ give(who,pts,'shout'); Sound.play('right'); } else Sound.play('wrong'); let back=false;
-    if(!spot){ stage.clear(); stage.dressSet(null); if(who&&!setup){ const a=who.actor=stage.add(who.id,{x:0,fill:who.coats/G.full()}); a.happy(); } } if(who) good(who);
-    await screen('scene answer shouted '+cls,`<div class="top"><span class="tag" data-t>${who?`${cap(num(pts))} coat${pts===1?'':'s'} for ${esc(who.name)}`:'Nobody got it'}</span>${pauseBtn}</div>${above}<div class="spot"></div><h1 class="big">${esc(answer)}</h1><div class="story glass"><p class="lede">${esc(story)}</p>${src?`<p class="src">${esc(src)}</p>`:''}</div>${who?`<button class="chip glass press undo" data-undo><span>${esc(who.name)} said something else</span></button>`:''}<button class="go press" data-ok><span>${more?'Next one':'See the paint'}</span></button>`,(el,done)=>{ shrink($('h1',el),3); setup?.(el);
-      const u=$('[data-undo]',el); if(u) onTap(u,()=>{ if(back) return; back=true; who.coats-=pts; who.st.shout--; who.st.slip=(who.st.slip||0)+1; u.style.visibility='hidden'; $('[data-t]',el).textContent='No paint, then'; Sound.play('wrong'); if(who.actor&&stage.actors.includes(who.actor)) who.actor.sad(); });
-      onTap($('[data-ok]',el),()=>done()); },{spot:spot||{tall:2.6,wide:2}});
+  // the answer, and then who got it. Nobody gets any paint until that's been said: with a tap on one phone, by the other phones when there's a TV
+  async function told(G,S,k,tried,pts,{answer,story,src='',above='',spot,cls='',setup}){
+    const P=G.players, live=!!G.link, next=S.i+1<count(k,G)?'Next one':'See the paint', got=new Set(), won=()=>P.filter(p=>got.has(p)), line=()=>got.size?`${cap(coats(pts))} ${got.size>1?'each ':''}for ${list(won().map(p=>p.name))}`:''; Sound.play('chosen');
+    if(!spot){ stage.clear(); stage.dressSet(null); }
+    await screen('scene answer shouted '+cls,`<div class="top"><span class="tag" data-t>The answer</span>${pauseBtn}</div>${above}<div class="spot"></div><h1 class="big">${esc(answer)}</h1><div class="story glass"><p class="lede">${esc(story)}</p>${src?`<p class="src">${esc(src)}</p>`:''}</div>${live?'<div class="verdict"><p></p><button class="alt glass press" data-no><span>No</span></button><button class="go press" data-yes><span>Yes</span></button></div>':`<p class="lede gotit" data-w>Who got it?</p>${faces(P,'aria-pressed="false"')}`}<button class="go press" data-ok ${live?'hidden':''}><span>${live?next:'Nobody got it'}</span></button>`,(el,done)=>{ shrink($('h1',el),3); if(spillsBy(el)){ $('.src',el)?.remove(); if(spillsBy(el)) el.classList.add('tight'); } setup?.(el); const ok=$('[data-ok]',el); onTap(ok,()=>done());
+      $$('[data-p]',el).forEach(b=>onTap(b,()=>{ const p=P.find(x=>x.id===b.dataset.p); if(got.delete(p)) Sound.play('swap'); else { got.add(p); Sound.play('right'); haptic(); good(p); } b.setAttribute('aria-pressed',got.has(p)); $('[data-w]',el).textContent=line()||'Who got it?'; $('span:last-child',ok).textContent=got.size?next:'Nobody got it'; }));
+      if(live) (async()=>{ el.dataset.linked=1; for(const p of tried){ if(await G.link.judge(el,p,answer)){ got.add(p); break; } if(!el.isConnected||el.classList.contains('leave')) return; p.st=p.st||{}; p.st.slip=(p.st.slip||0)+1; }
+        const [p]=got; Sound.play(p?'right':'wrong'); if(p){ good(p); if(!spot&&!setup) stage.add(p.id,{x:0,tone:p.tone,fill:p.coats/G.full()}).happy(); } $('[data-t]',el).textContent=line()||'Nobody got it'; $('.verdict',el).remove(); ok.hidden=false; delete el.dataset.linked; })(); },{spot:spot||{tall:2.6,wide:2}});
+    got.forEach(p=>give(p,pts,'shout'));
   }
   const tile=k=>{ const i=AT[k], x=i%COLS, y=Math.floor(i/COLS); return `<i class="pic" style="background-position:${(x/(COLS-1)*100).toFixed(3)}% ${(y/(ROWS-1)*100).toFixed(3)}%"></i>`; };
   async function saying(G,S,k){
-    const [a,pics,means]=deal('saying',SAYINGS,x=>suits(S,S.i)([0,x[3]])); stage.clear(); stage.dressSet(null); wash(paper(R[k])); const row=pics.map(tile).join('');
-    const [who,pts]=await shout(G,S,k,{title:'What’s the saying?',a,cls:'wide',body:`<div class="rebus n${pics.length}" role="img" aria-label="${pics.length} pictures">${row}</div>`,clue:hint(a),setup:el=>$$('.pic',el).forEach((p,i)=>{ p.style.setProperty('--d',(.25+i*.34)+'s'); when(300+i*340,()=>p.isConnected&&Sound.play('wood')); })});
-    await told(G,S,k,who,pts,{answer:a,story:means,above:`<div class="rebus small n${pics.length}">${row}</div>`});
+    const x=deal('saying',SAYINGS,x=>famous(S,S.i)(x[3])), [a,pics,means]=x, says=SAYINGS.map(y=>({a:y[0],l:y[3]})); stage.clear(); stage.dressSet(null); wash(paper(R[k])); const row=pics.map(tile).join('');
+    const [tried,pts]=await shout(G,S,k,{title:'What’s the saying?',cls:'wide',body:`<div class="rebus n${pics.length}" role="img" aria-label="${pics.length} pictures">${row}</div>`,helps:[clueFor(hint(a)),fourOf(four(says,says[SAYINGS.indexOf(x)]))],setup:el=>$$('.pic',el).forEach((p,i)=>{ p.style.setProperty('--d',(.25+i*.34)+'s'); when(300+i*340,()=>p.isConnected&&Sound.play('wood')); })});
+    await told(G,S,k,tried,pts,{answer:a,story:means,cls:'wide',above:`<div class="rebus small n${pics.length}">${row}</div>`});
   }
   // the clue for a saying: how many words, and the first letter of each
   const hint=a=>{ const w=a.replace(/[^\p{L}\s’]/gu,'').split(/\s+/); return `${cap(plural(w.length,'word'))}: ${w.map(x=>x[0].toUpperCase()).join('  ')}`; };
   async function line(G,S,k){
-    const [start,end,from,more]=deal('line',LINES,suits(S,S.i)); stage.clear(); stage.dressSet(null); wash(paper(R[k]));
-    const [who,pts]=await shout(G,S,k,{title:'How does it go on?',a:end,cls:'wide',body:`<div class="card-spot"><blockquote class="quote">${esc(start)}</blockquote></div>`,clue:hint(end),setup:el=>fillQuote($('.quote',el))});
-    await told(G,S,k,who,pts,{answer:end[0].toUpperCase()+end.slice(1),story:more,src:from,above:`<p class="lede was">${esc(start)}</p>`});
+    const [start,end,from,more]=deal('line',LINES,x=>famous(S,S.i)(x[x.length-1])); stage.clear(); stage.dressSet(null); wash(paper(R[k]));
+    const [tried,pts]=await shout(G,S,k,{title:'How does it go on?',cls:'wide',body:`<div class="card-spot"><blockquote class="quote">${esc(start)}</blockquote></div>`,helps:[clueFor(hint(end))],setup:el=>fillQuote($('.quote',el))});
+    await told(G,S,k,tried,pts,{answer:end[0].toUpperCase()+end.slice(1),story:more,src:from,cls:'wide',above:`<p class="lede was">${esc(start)}</p>`});
   }
   const fillQuote=q=>{ let s=Math.min(58,innerWidth*.125); do{ q.style.fontSize=s+'px'; s-=2; }while(s>22&&(q.scrollHeight>q.parentNode.clientHeight+1||q.scrollWidth>q.clientWidth+1)); };
   async function acted(G,S,k){
-    const [{Drama},{ACTED,listOf,sceneOf}]=await Promise.all([import('./drama.js'),import('./acted.js')]), s=sceneOf(k,deal(k,await listOf(k))), D=new Drama(stage), spot={arrange:(r,now)=>D.fit({x:r.left,y:r.top,w:r.width,h:r.height},now)}; stage.clear(); stage.dim(0); wash({id:s.id,c:s.c,deep:s.deep,on:s.on||'#FFFFFF'}); D.play(s);
-    const [who,pts]=await shout(G,S,k,{title:ACTED[k].ask,a:s.a,cls:'acting',body:'<div class="spot"></div>',clue:s.tag,spot}); await told(G,S,k,who,pts,{answer:s.a,story:s.story,src:s.from?`Checked against ${s.from}.`:'',spot}); stage.clear();
+    const [{Drama},{ACTED,listOf,sceneOf}]=await Promise.all([import('./drama.js'),import('./acted.js')]), L=await listOf(k), x=deal(k,L,y=>famous(S,S.i)(y.l)), s=sceneOf(k,x), D=new Drama(stage), spot={arrange:(r,now)=>D.fit({x:r.left,y:r.top,w:r.width,h:r.height},now)}; stage.clear(); stage.dim(0); wash({id:s.id,c:s.c,deep:s.deep,on:s.on||'#FFFFFF'}); D.play(s);
+    const [tried,pts]=await shout(G,S,k,{title:ACTED[k].ask,cls:'acting',body:'<div class="spot"></div>',helps:[clueFor(s.tag),fourOf(four(L,x))],spot}); await told(G,S,k,tried,pts,{answer:s.a,story:s.story,src:s.from?`Checked against ${s.from}.`:s.facts||'',cls:'acting',spot}); stage.clear();
   }
+  const quick=n=>`Name it now for ${coats(n)} of paint.`;
 
   /* ------------------------------------------------------------------ rings a bell: every note of the tune has its own piece, lowest on the left, and they jump when they're played */
   async function tune(G,S,k){
-    const {TUNES,notesOf}=await import('./tunes.js'), T=deal('tune',TUNES), N=notesOf(T), P=G.players, pitches=[...new Set(N.map(n=>n[1]))].sort((a,b)=>a-b);
-    const cut=(sec,few)=>{ let i=N.findIndex(n=>n[0]>sec); if(i<0) i=N.length; return Math.min(N.length,Math.max(few,i)); }, STOPS=[cut(1.7,4),cut(4.4,8),N.length], at=[0,1,2].filter(i=>i===2||STOPS[i]<STOPS[2]-2);
+    const {TUNES,notesOf}=await import('./tunes.js'), T=deal('tune',TUNES,t=>famous(S,S.i)(t.l)&&(!t.xmas||festive())), N=notesOf(T), P=G.players, pitches=[...new Set(N.map(n=>n[1]))].sort((a,b)=>a-b);
+    const cut=(sec,few)=>{ let i=N.findIndex(n=>n[0]>sec); if(i<0) i=N.length; return Math.min(N.length,Math.max(few,i)); }, STOPS=[cut(1.9,5),cut(4.8,9),N.length], at=[0,1,2].filter(i=>i===2||STOPS[i]<STOPS[2]-2);
     const band=shuffle(CAST.filter(c=>!P.some(p=>p.id===c.id))).slice(0,pitches.length).map(c=>({id:c.id,coats:1,goal:1})); stage.clear(); stage.dressSet(null); wash(paper(R[k])); let run=0;
     // plays the first n notes, and says when it has finished
     const strike=n=>{ const me=++run, t0=performance.now(); let i=0; return new Promise(ok=>{ const f=()=>{ if(me!==run) return ok(false); const t=(performance.now()-t0)/1000; while(i<n&&N[i][0]<=t){ const [w,m]=N[i++], b=band[pitches.indexOf(m)%band.length].actor; if(t-w<.25){ Sound.tone(m); if(b&&stage.actors.includes(b)) b.jump(reduced?.8:1.9); } } if(i<n) requestAnimationFrame(f); else setTimeout(()=>ok(me===run),Math.min(700,N[n-1][2]*1000)); }; f(); }); };
-    const spot=lineUp(band,{under:10}); let step=0; const worth=()=>[3,2,1][at[step]], tell=()=>`Name it now for ${num(worth())} coat${worth()>1?'s':''} of paint.`;
-    const by=await screen('scene shout tune',`${topTag(G,S,k)}<h1 class="big">Name that tune</h1><div class="spot"></div><p class="lede clue" data-l>${tell()}</p><div class="crowd guessers n${P.length}">${P.map(o=>`<button class="press" data-p="${o.id}" data-snd="pick">${faceOf(o)}${esc(o.name)}</button>`).join('')}</div><div class="row"><button class="alt glass press" data-none><span>We give up</span></button><button class="alt glass press" data-more><span>More notes</span></button></div>`,(el,done)=>{
-      const more=$('[data-more]',el), label=$('span:last-child',more), l=$('[data-l]',el); let gone=false; const leave=v=>{ gone=true; run++; done(v); };
-      const go=async()=>{ more.disabled=true; label.textContent='Listen…'; const ok=await strike(STOPS[at[step]]); if(!ok||!el.isConnected) return; more.disabled=false; label.textContent=step<at.length-1?'More notes':'Play it again'; };
-      onTap(more,()=>{ if(step<at.length-1) step++; l.textContent=tell(); go(); }); when(700,()=>{ if(el.isConnected&&!gone) go(); });
-      $$('[data-p]',el).forEach(b=>onTap(b,()=>leave(b.dataset.p))); onTap($('[data-none]',el),()=>leave('')); G.link?.shout(el,{ask:'Name that tune',answer:T[0],every:5.5,limit:44,auto:()=>more.disabled||more.click(),hush:()=>{ run++; more.disabled=false; },done:leave}); },{spot});
-    const who=P.find(p=>p.id===by), here=++run; when(1000,()=>{ if(run===here) strike(N.length); }); await told(G,S,k,who,worth(),{answer:T[0],story:T[1],spot,cls:'tune'}); run++; stage.clear();
+    const spot=lineUp(band,{under:10}), worth=i=>[3,2,1][at[Math.min(i,at.length-1)]], hear=i=>async(el,l)=>{ l.textContent=quick(worth(i)); await strike(STOPS[at[i]]); };
+    const [tried,pts]=await shout(G,S,k,{title:'Name that tune',cls:'tune',body:'<div class="spot"></div>',start:quick(worth(0)),worth,spot,every:5.5,limit:44,hush:()=>run++,
+      helps:[...at.slice(1).map((_,i)=>['More notes',hear(i+1)]),clueFor(T.clue),fourOf(four(TUNES,T)),['Play it again',()=>strike(N.length),true]],
+      setup:(el,h)=>{ h.disabled=true; when(700,async()=>{ if(el.isConnected&&!el.classList.contains('leave')) await strike(STOPS[at[0]]); h.disabled=false; }); }});
+    const here=++run; when(1000,()=>{ if(run===here) strike(N.length); }); await told(G,S,k,tried,pts,{answer:T.a,story:T.about,spot,cls:'tune'}); run++; stage.clear();
   }
 
   /* ------------------------------------------------------------------ under the paint: it runs off in three goes, and the giveaway goes last */
   const loaded=src=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=src; });
   async function under(G,S,k){
-    const [{UNDER},{Wet}]=await Promise.all([import('./under.js'),import('./wet.js')]), [name,clue,about,[n,x,y,w,h],keep]=deal('under',UNDER,x=>suits(S,S.i)([0,x[5]])), P=G.players, sheet=await loaded(`img/under-${n}.webp`); stage.clear(); stage.dressSet(null); wash(paper(R[k]));
-    const pic=document.createElement('canvas'); pic.width=w; pic.height=h; pic.getContext('2d').drawImage(sheet,x,y,w,h,0,0,w,h); const coat=pick(['#E4281B','#1668EE','#FFB800','#0B9460','#C2185B','#6A2CE0','#F4560F']), W=new Wet(pic,coat,keep,Math.random,reduced); let step=0;
-    const worth=()=>[3,2,1][Math.max(0,step-1)], tell=()=>`Name it now for ${num(worth())} coat${worth()>1?'s':''} of paint.`;
-    const by=await screen('scene shout wetpaint',`${topTag(G,S,k)}<h1 class="big">What’s under the paint?</h1><div class="under-spot"></div><p class="lede clue" data-l>${tell()}</p><div class="crowd guessers n${P.length}">${P.map(o=>`<button class="press" data-p="${o.id}" data-snd="pick">${faceOf(o)}${esc(o.name)}</button>`).join('')}</div><div class="row"><button class="alt glass press" data-none><span>We give up</span></button><button class="alt glass press" data-more><span>More drips</span></button></div>`,(el,done)=>{
-      const more=$('[data-more]',el), label=$('span:last-child',more), l=$('[data-l]',el); W.into($('.under-spot',el));
-      const go=async()=>{ if(step>=3){ l.textContent=clue+'.'; l.classList.add('told'); more.style.visibility='hidden'; Sound.play('letter',4); return; } step++; more.disabled=true; l.textContent=tell(); Sound.play('pour'); await W.more(); if(!el.isConnected) return; more.disabled=false; label.textContent=step<3?'More drips':'Clue, please'; };
-      onTap(more,go); when(650,()=>{ if(el.isConnected&&!step) go(); });
-      $$('[data-p]',el).forEach(b=>onTap(b,()=>done(b.dataset.p))); onTap($('[data-none]',el),()=>done('')); G.link?.shout(el,{ask:'What’s under the paint?',answer:name,every:6,limit:38,auto:()=>more.disabled||more.click(),done}); },{spot:{arrange(){}}});
-    await told(G,S,k,P.find(p=>p.id===by),worth(),{answer:name,story:about,cls:'wetpaint',above:'<div class="under-spot"></div>',setup:el=>{ W.into($('.under-spot',el)); when(350,()=>{ if(el.isConnected){ Sound.play('pour'); W.away(); } }); }}); W.drop();
+    const [{UNDER},{Wet}]=await Promise.all([import('./under.js'),import('./wet.js')]), x=deal('under',UNDER,y=>famous(S,S.i)(y[5])), [name,clue,about,[n,X,Y,w,h],keep]=x, L=UNDER.map(y=>({a:y[0],l:y[5],part:/paint|draw|print|picture|tapestry/i.test(y[1])?'art':'life'})), sheet=await loaded(`img/under-${n}.webp`); stage.clear(); stage.dressSet(null); wash(paper(R[k]));
+    const pic=document.createElement('canvas'); pic.width=w; pic.height=h; pic.getContext('2d').drawImage(sheet,X,Y,w,h,0,0,w,h); const coat=pick(['#E4281B','#1668EE','#FFB800','#0B9460','#C2185B','#6A2CE0','#F4560F']), W=new Wet(pic,coat,keep,Math.random,reduced);
+    const worth=i=>[3,2,1][Math.min(i,2)], drip=i=>async(el,l)=>{ l.textContent=quick(worth(i)); Sound.play('pour'); await W.more(); };
+    const [tried,pts]=await shout(G,S,k,{title:'What’s under the paint?',cls:'wetpaint',body:'<div class="under-spot"></div>',start:quick(3),worth,every:6,limit:38,
+      helps:[['More drips',drip(1)],['More drips',drip(2)],clueFor(clue+'.'),fourOf(four(L,L[UNDER.indexOf(x)]))],
+      setup:(el,h)=>{ W.into($('.under-spot',el)); h.disabled=true; when(650,async()=>{ if(el.isConnected&&!el.classList.contains('leave')){ Sound.play('pour'); await W.more(); } h.disabled=false; }); }});
+    await told(G,S,k,tried,pts,{answer:name,story:about,cls:'wetpaint',above:'<div class="under-spot"></div>',setup:el=>{ W.into($('.under-spot',el)); when(350,()=>{ if(el.isConnected){ Sound.play('pour'); W.away(); } }); }}); W.drop();
   }
 
   /* ------------------------------------------------------------------ closest wins. The last to guess has it easiest, so that moves round */
