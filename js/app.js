@@ -6,7 +6,7 @@ import { Wheel } from './wheel.js';
 import { SUBJECTS, Subjects, ALL, WELLS, hue } from './subjects.js';
 import { Voice } from './voice.js'; import { festive, cracker, makeYule, yuleSwitch } from './merry.js';
 import { Sound } from './sound.js';
-import { Five, DUE, score, inWords } from './five.js';
+import { Five, DUE, score, inWords, pack, un64 } from './five.js';
 import { makeTeams } from './teams.js';
 import { makePhones, live, split } from './phones.js';
 import { makeParty, TABLE } from './party.js';
@@ -90,7 +90,11 @@ async function copy(t){ try{ await navigator.clipboard.writeText(t); return true
 
 /* ---- putting it on the home screen: only on the public address, and only until it's there */
 let offer=null; addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); offer=e; }); const apple=/iPhone|iPad/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
-const canKeep=()=>!!$('link[rel=manifest]')&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches&&(apple||!!offer);
+const onIcon=()=>!!navigator.standalone||matchMedia('(display-mode:standalone)').matches, canKeep=()=>!!$('link[rel=manifest]')&&!onIcon()&&(apple||!!offer);
+// On an iPhone the icon starts with an empty memory, so the address it's saved with says whose it is. In a browser that part of an address is ignored: it may have come from somebody else
+if(apple&&$('link[rel=manifest]')) $('link[rel=manifest]').href='apple.webmanifest'; // the same, but it opens the address it was saved from
+const handOn=()=>{ if(!live||!apple||onIcon()) return; const m=store.get('mine',[])[0], f=family.keys[0], q=`?app=${family.pairKey()}${m?`&me=${m.id}.${pack(m.name)}`:''}${f?`&f=${f}`:''}`; if(location.search!==q) history.replaceState(null,'',location.pathname+q); };
+const takeOn=(app,me)=>{ if(!onIcon()) return; family.pair(app); const [id,n]=String(me||'').split('.'), name=n?un64(n).slice(0,14).trim():''; if(castById[id]&&name&&!store.get('mine',[]).length){ store.set('mine',[{id,name}]); store.set('names',[name,...store.get('names',[]).filter(x=>x!==name)].slice(0,12)); } };
 const SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 6.6 12 2.8l4 3.8M7 10H5.6v10.6h12.8V10H17"/></svg>', DOTS='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>', PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg>';
 const LINES=DOTS.replace(/<circle.*<\/svg>/,'<rect x="4" y="5" width="16" height="2.6" rx="1.3"/><rect x="4" y="10.7" width="16" height="2.6" rx="1.3"/><rect x="4" y="16.4" width="10" height="2.6" rx="1.3"/></svg>'), saf=+(/Version\/(\d+)/.exec(navigator.userAgent)||[])[1]||0;
 async function keepIt(){ if(offer){ const o=offer; offer=null; o.prompt(); return; } await sheet(`<div class="keep"><img src="icons/icon-180.png" alt=""><div><h2>Put it on your home screen</h2></div></div><ol class="how"><li><i>${saf>26?LINES:DOTS}</i><span>${saf>26?'Tap the three lines by the address.':'Tap the three dots by the address. If you can already see the arrow below, skip this.'}</span></li><li><i>${SHARE}</i><span>Tap Share.</span></li><li><i>${PLUS}</i><span>Tap View More, then Add to Home Screen, then Add.</span></li></ol><p class="lede">Open it from there once while you’re online. After that it plays anywhere.</p><button class="go press" data-ok><span>Got it</span></button>`,(el,close)=>onTap($('[data-ok]',el),()=>close(1))); }
@@ -342,13 +346,13 @@ async function finale(G,{say='Clever from head to toe. The crown is yours.',agai
 /* ------------------------------------------------------------------ Today's five: the same questions for everyone, one go each */
 const closeBtn=`<button class="round glass press" data-v="home" aria-label="Back to the start"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11"/></svg></button>`;
 async function todaysFive(){
-  const day=five.today(); let fresh=false;
+  const day=five.today(); let fresh=false; if(live&&store.get('mine',[]).length&&!five.list(day).some(e=>e.own)) await Promise.race([family.sync(2e4),wait(2500)]); // played already, on this phone's other copy?
   while(true){
     let me=store.get('going',null); if(me&&me.day!==day){ store.del('going'); me=null; }
     const played=five.list(day).filter(e=>e.own);
     if(!me&&(fresh||!played.length)){ me=await whoAmI(day,fresh); if(!me) return; if(me==='home') return; }
     if(me){ await playFive(me,day); fresh=false; continue; }
-    const v=await board(day,played); if(v==='home') return; if(v==='more') fresh=true;
+    const v=await board(day,played); if(v==='home'){ if(canKeep()&&!store.get('asked',0)){ store.set('asked',1); await keepIt(); } return; } if(v==='more') fresh=true;
   }
 }
 async function whoAmI(day,more){
@@ -466,7 +470,7 @@ const {home,chooseGame}=makeFront({$,$$,esc,shuffle,pick,store,stage,Sound,scree
 const Phones=makePhones({$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,setSpot,onTap,sheet,points,tally,wash,img,castById,pauseBtn,closeBtn,Bag,SUBJECTS,subs,fit,when,choosePiece,nameThem,chooseMode,lineUp,roll,room,pickPaint,paintRight,finale,sizeQ,closeUp,tk,copy,haptic,list,family,bump:()=>{ epoch++; stage.dim(0); }});
 const {Room}=makeParty({$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,tally,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk});
 async function main(){
-  Sound.set(store.get('sound',true)); Voice.init({on:store.get('voice',false),put:v=>store.set('voice',v),tell:()=>{ $$('.hear').forEach(b=>b.remove()); note('This phone can’t read out here.'); }}); addEventListener('click',()=>Voice.wake(),true); { const s=store.get('game',null); if(s&&!whole(s)) store.del('game'); } let first=true, slips=0; const back=Date.now()-store.get('on',0)<18e5; let came=null, results=false; try{ came=live&&split((new URLSearchParams(location.search).get('j')||'').toLowerCase()); const f=live&&new URLSearchParams(location.search).get('f'); if(f&&family.join(f)) results=true; if(came||f) history.replaceState(null,'',location.pathname); }catch{}
+  Sound.set(store.get('sound',true)); Voice.init({on:store.get('voice',false),put:v=>store.set('voice',v),tell:()=>{ $$('.hear').forEach(b=>b.remove()); note('This phone can’t read out here.'); }}); addEventListener('click',()=>Voice.wake(),true); { const s=store.get('game',null); if(s&&!whole(s)) store.del('game'); } let first=true, slips=0; const back=Date.now()-store.get('on',0)<18e5; let came=null, results=false; try{ came=live&&split((new URLSearchParams(location.search).get('j')||'').toLowerCase()); const at=new URLSearchParams(location.search), app=live&&at.get('app'), f=live&&at.get('f'); if(app) takeOn(app,at.get('me')); if(f&&family.join(f)&&!app) results=true; if(came||f||app) history.replaceState(null,'',location.pathname); handOn(); setInterval(handOn,2500); }catch{}
     const inRoom=live&&store.get('room',null); let again=came&&!(back&&inRoom&&inRoom.code===came.hue+came.n)?'join':back&&inRoom?'back':back&&store.get('game',null)?'play':back&&store.get('setup',null)?'setup':results?'five':null; // the page was reloaded in the middle of something: go straight back to it
     const onNow=()=>{ if(leaveGame&&(store.get('game',null)||store.get('setup',null)||store.get('room',null))) store.set('on',Date.now()); }; addEventListener('pagehide',onNow); document.addEventListener('visibilitychange',onNow); setInterval(onNow,5000);
   while(true){

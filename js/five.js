@@ -8,7 +8,8 @@ export const DUE=Object.fromEntries(Object.entries(DAYS).flatMap(([d,l])=>l.map(
 const SPECIAL={1224:'Christmas Eve',1225:'Christmas Day',1226:'Boxing Day',1231:'New Year’s Eve',101:'New Year’s Day',106:'Twelfth Night'};
 const BLOCK={cherry:'🟥',terry:'🟧',clem:'🟧',amber:'🟧',goldie:'🟨',lemmy:'🟨',lime:'🟩',olive:'🟩',aqua:'🟦',sky:'🟦',navy:'🟦',vi:'🟪',rosie:'🩷',tickled:'🩷',maroon:'🟥',chess:'🟫',umber:'🟫',coco:'🟫',jett:'⬛',earl:'🩶',silver:'🩶',ivory:'⬜'};
 const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'~').replace(/\//g,'_').replace(/=+$/,'');
-const un64=s=>{ try{ return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/~/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))); }catch{ return ''; } };
+export const pack=b64;
+export const un64=s=>{ try{ return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/~/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))); }catch{ return ''; } };
 const check=s=>{ let h=7; for(const c of s) h=(h*31+c.charCodeAt(0))%1296; return h.toString(36).padStart(2,'0'); };
 export const score=e=>[...e.marks].filter(m=>m==='1').length;
 export const inWords=t=>t<60?`${t} second${t===1?'':'s'}`:`${Math.floor(t/60)} min ${t%60} s`;
@@ -22,7 +23,7 @@ export class Five{
   list(day){ return [...(this.all()[day]||[])].sort((a,b)=>score(b)-score(a)||a.time-b.time); }
   add(day,e){ const all=this.all(), l=all[day]||(all[day]=[]), i=l.findIndex(x=>x.id===e.id&&x.name.toLowerCase()===e.name.toLowerCase()); if(i>=0){ if(l[i].own) return false; l[i]=e; } else l.push(e); this.store.set('five',all); return true; }
   // a result that came from another phone, checked before it's let in. true = we hadn't seen it
-  take(day,e){ const name=String(e?.name||'').slice(0,14).trim(), time=Math.round(+e?.time); if(!(day>20261200&&day<21000000)||!castById[e?.id]||!/^[01]{5}$/.test(e.marks)||!name||!(time>=0&&time<9999)) return false; const was=(this.all()[day]||[]).find(x=>x.id===e.id&&x.name.toLowerCase()===name.toLowerCase()); if(was) return false; return this.add(day,{id:e.id,name,marks:e.marks,time}); }
+  take(day,e,ours=false){ const name=String(e?.name||'').slice(0,14).trim(), time=Math.round(+e?.time); if(!(day>20261200&&day<21000000)||!castById[e?.id]||!/^[01]{5}$/.test(e.marks)||!name||!(time>=0&&time<9999)) return false; const was=(this.all()[day]||[]).find(x=>x.id===e.id&&x.name.toLowerCase()===name.toLowerCase()); if(was){ if(ours&&!was.own){ const all=this.all(); all[day].find(x=>x.id===e.id&&x.name.toLowerCase()===name.toLowerCase()).own=1; this.store.set('five',all); return true; } return false; } return this.add(day,{id:e.id,name,marks:e.marks,time,...(ours?{own:1}:{})}); }
   // how many days on the trot, counting back from today, or from yesterday if today's still to come
   run(e,day=this.today()){ const all=this.all(), has=n=>(all[n]||[]).some(x=>x.own&&x.id===e.id&&x.name.toLowerCase()===e.name.toLowerCase()), num=d=>d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate(), d=date(day); let n=0; if(!has(day)) d.setDate(d.getDate()-1); while(has(num(d))){ n++; d.setDate(d.getDate()-1); } return n; }
   // Monday to Sunday of this week: played, missed, today or still to come
