@@ -4,7 +4,7 @@ const FILES=['tap','knock','land','lock','whoosh','splash','out','tin','ting','b
 let ctx=null, bus=null, room=null, raw={}, buf={}, busy={};
 const names=[...FILES,...BARS.map(n=>'m'+n)];
 // fetched quietly while the title is up, decoded at the first touch
-const fetched=Promise.all(names.map(n=>fetch('snd/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>{ raw[n]=b; }).catch(()=>{})));
+const fetched=Promise.all(names.map(n=>fetch(new URL('../snd/'+n+'.mp3',import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).then(b=>{ raw[n]=b; }).catch(()=>{})));
 function decodeAll(){ fetched.then(()=>names.forEach(n=>{ const b=raw[n]; if(!b||buf[n]) return; raw[n]=null; try{ const p=ctx.decodeAudioData(b,d=>{ buf[n]=d; },()=>{}); p&&p.catch&&p.catch(()=>{}); }catch{} })); }
 function hit(n,{g=1,r=1,t=0,pan=0,wet=0,fade=0}={}){ const b=buf[n]; if(!b||!ctx) return; const s=ctx.createBufferSource(), v=ctx.createGain(), at=ctx.currentTime+t; s.buffer=b; s.playbackRate.value=r; v.gain.setValueAtTime(g,at); if(fade) v.gain.setTargetAtTime(0,at+fade,.12); let o=v; if(pan&&ctx.createStereoPanner){ const p=ctx.createStereoPanner(); p.pan.value=pan; v.connect(p); o=p; } s.connect(v); o.connect(bus); if(wet&&room){ const w=ctx.createGain(); w.gain.value=wet; o.connect(w); w.connect(room); } s.start(at); return s; }
 const bar=(note,t=0,g=.5,wet=.22)=>{ let b=BARS[0]; for(const m of BARS) if(Math.abs(m-note)<Math.abs(b-note)) b=m; hit('m'+b,{g:g*(note<56?1.15:1),r:Math.pow(2,(note-b)/12),t,pan:Math.max(-.5,Math.min(.5,(note-70)/40)),wet}); };

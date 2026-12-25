@@ -121,3 +121,5 @@ export function faceAtlas(id){
   return c;
 }
 export const faceCell = m => { const i=MOODS.indexOf(m); return [i%COLS, Math.floor(i/COLS)]; };
+// where the eyes are on the face, as shares of the picture: how far out, how far up from the middle, how tall
+export const eyesOf = id => { const k=LOOK[id]; return {x:k.g*.56, y:k.m?.10:0, h:k.e}; };

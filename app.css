@@ -357,7 +357,7 @@ h1,h2{font-weight:800;letter-spacing:-.012em;line-height:.96;text-wrap:balance}
 .code [data-say]{font-size:clamp(44px,13vw,72px);min-height:2em}
 .invite{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}.invite>div:last-child{min-width:0}.invite .lede{font-size:clamp(16px,4.2vw,19px)}
 .qr{width:min(37vw,190px);aspect-ratio:1;border-radius:24px;background:#fff;padding:8px;box-shadow:0 14px 26px -14px rgb(var(--shade)/.8)}.qr svg{display:block;width:100%;height:100%}
-h1.code{font-size:clamp(31px,8.9vw,58px);line-height:.95;margin:8px 0 13px}h1.code i{display:inline-block;width:.6em;height:.6em;border-radius:50%;margin-right:.16em;background:radial-gradient(90% 70% at 32% 14%,rgb(255 255 255/.55),transparent 52%),var(--fc);box-shadow:0 0 0 2px rgb(255 255 255/.6)}
+h1.code{font-size:clamp(31px,8.9vw,58px);line-height:.95;margin:8px 0 13px}h1.code{display:flex;align-items:center;gap:.12em}h1.code span{margin-right:.12em}.cube{flex:none;width:max(1.4em,42px);height:max(1.4em,42px);color:transparent}
 .wait{text-align:center;min-height:52px;display:grid;place-items:center;font-weight:650}.wait[hidden],.go[hidden],.seg[hidden]{display:none}
 .clock{height:9px;border-radius:5px;background:rgb(var(--shade)/.26);overflow:hidden;margin-top:-3px}.clock i{display:block;height:100%;border-radius:5px;background:var(--on);transform-origin:left;transition:transform .2s linear}.clock.low i{animation:low .5s ease-in-out infinite alternate}.clock.done{visibility:hidden}
 @keyframes low{to{opacity:.4}}
@@ -460,3 +460,22 @@ h1.code{font-size:clamp(31px,8.9vw,58px);line-height:.95;margin:8px 0 13px}h1.co
 @media (max-height:700px){ .signs{gap:9px 14px} .signs dt{font-size:17px} .signs dd{font-size:15px;margin-top:1px} }
 @media (min-width:700px) and (max-aspect-ratio:1/1){ .signs{gap:24px 34px} .signs dt{font-size:28px} .signs dd{font-size:23px} }
 @media (max-height:620px){ .modes .mode{min-height:78px;font-size:21px}.modes .mode .face{width:58px;height:58px;border-radius:17px}.modes .mode small{font-size:15px;margin-top:3px}.modes .spot{min-height:56px} .choosing .mode{min-height:74px}.choosing .mode .face{width:56px;height:56px;border-radius:17px}.choosing .mode small{font-size:15px;margin-top:3px}.choosing .mode{font-size:21px}.choosing .cascade{gap:7px!important}.choosing .spot,.signing .spot{min-height:52px} .signs{gap:7px 12px} .signs dt{font-size:16px} .signs dd{font-size:14.5px} }
+/* Today's five, side by side */
+.facing .told{min-width:0}.facing .told .lede{margin-top:4px;font-size:clamp(17px,4.5vw,21px)}.facing .told.out>*{animation:pop .6s var(--spring)}
+.facing .spot{min-height:120px}.facing .names>div{width:max-content!important}.facing .names b{overflow:visible}
+.qlist{display:grid;padding:5px 6px;border-radius:26px}.qlist>button{position:relative;display:grid;grid-template-columns:34px 1fr 34px;gap:12px;align-items:center;min-height:50px;padding:5px 7px;border-radius:20px;text-align:center;transition:background .25s}.qlist>button+button{box-shadow:0 -1px 0 rgb(var(--gl)/.22)}.qlist>button.now{background:rgb(var(--gl)/.26)}
+.qlist span{font-weight:600;font-size:clamp(14.5px,3.9vw,17px);line-height:1.18;letter-spacing:-.003em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;text-wrap:balance}
+.mk{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--on) 45%,transparent);font-style:normal}.mk svg{width:20px;height:20px;opacity:0;transform:scale(.3)}
+.mk.right,.mk.wrong{animation:pop .5s var(--spring)}.mk.right{background:radial-gradient(90% 70% at 32% 14%,rgb(255 255 255/.55),transparent 52%),var(--fc);color:var(--fo);box-shadow:0 0 0 2px var(--on)}
+.mk.wrong{background:repeating-linear-gradient(96deg,rgb(150 100 50/.22) 0 1.5px,transparent 1.5px 5px),linear-gradient(160deg,#F3D7AE,#D9AC75);color:#4A2A10;box-shadow:0 0 0 2px color-mix(in srgb,var(--on) 60%,transparent)}
+.mk.right .yes,.mk.wrong .no{opacity:1;transform:none;transition:transform .3s .1s var(--spring),opacity .12s .1s}.mk .no{position:absolute}.mk .yes{position:absolute}.mk.still,.mk.still svg{animation:none!important;transition:none!important}
+.pbead{position:fixed;z-index:9;width:26px;height:26px;border-radius:50%;pointer-events:none;background:radial-gradient(60% 45% at 34% 22%,rgb(255 255 255/.85),transparent 60%),var(--fc);box-shadow:0 6px 12px -4px rgb(0 0 0/.45)}
+#sheet .twoof{list-style:none;margin:2px 6px 6px;padding:0;display:flex;gap:10px 22px;flex-wrap:wrap}.twoof li{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px}#sheet .asked{font-weight:600;opacity:.9}
+@media (max-height:640px) and (max-aspect-ratio:1/1){ .facing .go{min-height:52px}.qlist{padding-block:3px}.qlist>button{min-height:35px;padding-block:2px;grid-template-columns:29px 1fr 29px;gap:9px}.qlist .mk{width:27px;height:27px}.qlist .mk svg{width:17px;height:17px}.qlist span{font-size:14px;line-height:1.14}.facing .spot{min-height:104px} }
+@media (min-width:700px) and (max-aspect-ratio:1/1){ .qlist>button{min-height:76px;grid-template-columns:46px 1fr 46px;padding-inline:14px}.qlist .mk{width:44px;height:44px}.qlist .mk svg{width:27px;height:27px}.qlist span{font-size:22px}.pbead{width:38px;height:38px} }
+@media (min-width:760px) and (min-aspect-ratio:1/1){ .qlist>button{min-height:clamp(46px,8.6vh,74px);padding-inline:12px}.qlist span{font-size:clamp(16px,1.35vw,20px)}}
+/* buttons that are really blocks: the stage draws them, these are where they go */
+.toys>button{background:none!important;box-shadow:none!important;border:0;touch-action:manipulation}.toys>button::before,.toys>button::after{display:none!important}.toys .paint{border-radius:22px}.toys .paint.sel{box-shadow:0 0 0 3.5px var(--on)!important}
+@media (max-height:640px) and (max-aspect-ratio:1/1){ .code [data-say]{font-size:37px} .code .digit{min-height:52px} }
+@media (min-width:700px) and (max-aspect-ratio:1/1){ .toys .digit{min-height:112px} .code .paint{aspect-ratio:1/.80} }
+@media (min-width:760px) and (min-aspect-ratio:1/1){ .toys .digit{min-height:clamp(54px,11.5vh,104px)} .code .paint{aspect-ratio:auto;min-height:clamp(46px,9.5vh,88px)} }

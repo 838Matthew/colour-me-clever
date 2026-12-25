@@ -26,13 +26,13 @@ export const PLAYS=[
 const PEOPLE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8.500" cy="7.500" r="4"/><path d="M1 20c0-4.400 3.200-7 7.500-7s7.500 2.600 7.500 7z"/><circle cx="17.600" cy="9" r="3.100"/><path d="M17.800 13.600c3.300 0 5.400 2 5.400 5.400h-5c-.2-2-1-3.700-2.300-5 .6-.3 1.200-.4 1.900-.4z"/></svg>', PHONE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" aria-hidden="true"><rect x="6" y="2.500" width="12" height="19" rx="3.200"/><path d="M10.500 18.300h3" stroke-linecap="round"/></svg>';
 
 export function makeFront(K){
-  const {$,$$,esc,shuffle,pick,store,stage,Sound,screen,onTap,wash,mix,doze,castImg,closeBtn,reduced,yule,five,family,live,split,canKeep,keepIt}=K;
+  const {$,$$,esc,shuffle,pick,store,stage,Sound,screen,onTap,wash,mix,doze,castImg,closeBtn,reduced,yule,five,navidog,family,live,split,canKeep,keepIt}=K;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
   /* ------------------------------------------------------------------ home */
   let logo=null, parade=0, at={x:20,y:20,w:300};
   async function home(first){
-    doze(); stage.clear(); stage.noPuppy(); const order=shuffle(CAST.map(c=>c.id).filter(i=>i!=='vi')); let actor, timer, gone=false, hush=false; const hats=festive(), day=five.special(five.today());
+    doze(); stage.clear(); stage.noPuppy(); const order=shuffle(CAST.map(c=>c.id).filter(i=>i!=='vi')); let actor, timer, carol, gone=false, hush=false; const hats=festive(), day=five.special(five.today());
     const saved=store.get('game',null), away=live&&store.get('room',null)&&Date.now()-store.get('on',0)<108e5?split(store.get('room').code):null, busy=saved||away;
     wash(ink('top'),{now:first,quiet:true}); if(!logo) logo=new Logo(['#FFFFFF']);
     const step=()=>{ if(gone) return; actor=stage.add(order[parade%order.length],{x:0,z:0,y:2.9,fill:1}); if(hats) stage.hatOn(actor,parade,false); actor.air=true; actor.onLand=()=>{ actor.onLand=null; hush||Sound.play('land'); hush=true; setTimeout(()=>actor.wave(),240); }; };
@@ -46,11 +46,11 @@ export function makeFront(K){
       const say=$('[data-k=five] small',el), tell=()=>{ const l=five.list(five.today()), n=l.filter(e=>!e.own).length; if(!el.isConnected||!n||l.some(e=>e.own)) return; say.textContent=n===1?'Somebody has played already':`${n} have played already`; }; tell(); family.sync(6e4).then(tell);
       const spot=$('.spot',el); onTap(spot,e=>{ const w=stage.world(e.clientX,e.clientY); if(actor&&Math.abs(w.x-actor.x)<.65&&w.y<2.4){ Sound.play('wood'); pick([()=>actor.spin(),()=>actor.happy(),()=>actor.cheer(),()=>actor.dance()])(); } else { const k=logo.hit(w); if(k>=0){ Sound.play('letter',k); logo.nudge(k); } } });
       stage.onframe=dt=>{ const q=stage.world(at.x,at.y,-.55), s=at.w/(q.k*logo.w); logo.root.scale.setScalar(s); logo.root.position.set(q.x,q.y-.74*.86*s,-.55); logo.update(dt); };
-      setTimeout(step,first?1150:260); timer=setInterval(next,5600);
+      setTimeout(step,first?1150:260); timer=setInterval(next,5600); carol=setTimeout(()=>{ navidog(); carol=setInterval(navidog,41000); },first?7600:15000);
     },{spot:{set:'paint',arrange(r,now){ const ratio=logo.h/logo.w, side=innerWidth>=760&&innerWidth>innerHeight; // name on the left, a piece beside it; on a wide screen the piece stands below
       if(side){ const w=Math.min(r.width-r.left-64,innerHeight*.40/ratio,520), h=w*ratio, y=r.top+innerHeight*.055; at={x:r.left+38,y,w}; const room=innerHeight-y-h-34; stage.frame({u:Math.min(room*.94/(hats?2.84:2.6),r.width/2.2),foot:innerHeight-34,cx:r.left+r.width/2,now}); }
       else { const top=r.top+14, tall=r.bottom-top, big=innerWidth>=700, w=Math.min(r.width*(big?.56:.595),(tall-34)/ratio), h=w*ratio, x=big?r.width*.07:21; at={x,y:top+(tall-34-h)*.45,w}; const left=x+w, u=Math.min((tall-8)/(hats?2.86:2.62),(r.width-left)/1.36); stage.frame({u,foot:r.bottom-17,cx:left+(r.width-left)*.50,now}); } }}});
-    gone=true; clearInterval(timer); stage.onframe=null; stage.scene.remove(logo.root); return v;
+    gone=true; clearInterval(timer); clearTimeout(carol); clearInterval(carol); stage.onframe=null; stage.scene.remove(logo.root); return v;
   }
   // the coat you touched runs over the whole screen, and the next screen is that colour
   function flood(lay,then){ const k=lay.dataset.k, r=lay.getBoundingClientRect(), f=document.createElement('i'); f.className='flood'; f.style.background=INK[k][0]; const from=`inset(${r.top}px ${innerWidth-r.right}px ${innerHeight-r.bottom}px ${r.left}px)`; Sound.play('pour'); lay.classList.add('on'); document.body.append(f);

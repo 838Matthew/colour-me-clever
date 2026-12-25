@@ -50,7 +50,7 @@ export function makeParty(K){
   /* who has the phone next */
   async function pass(G,p,{over='Pass the phone to',line,go='I’m ready',shown=p.name,tag}){
     stage.clear(); wash(p.id); const a=p.actor=stage.add(p.id,{x:2.8,fill:p.coats/G.full()}); if(G.lead()===p) stage.crownOn(a,false);
-    await screen('hand',`<div class="top">${tag?`<span class="tag">${esc(tag)}</span>`:G.scores(p)}${pauseBtn}</div><div class="spot"></div><p class="lede">${esc(over)}</p><h1 class="huge" data-fit>${esc(shown)}</h1><p class="lede soft">${esc(line)}</p><button class="go press" data-ok><span>${esc(go)}</span></button>`,(el,done)=>{ let pokes=0; fit($('[data-fit]',el)); a.leap(0,0,{t:.6,up:.9,then:()=>{ Sound.play('land'); a.wave(); }}); onTap($('[data-ok]',el),()=>done()); onTap($('.spot',el),()=>{ Sound.play('wood'); a.happy(); if(++pokes===4) joseDash(castById[p.id].c,1.05); }); },{spot:{tall:2.75,wide:2,set:'paint'}});
+    await screen('hand',`<div class="top">${tag?`<span class="tag">${esc(tag)}</span>`:G.scores(p)}${pauseBtn}</div><div class="spot"></div><p class="lede">${esc(over)}</p><h1 class="huge" data-fit>${esc(shown)}</h1><p class="lede soft">${esc(line)}</p><button class="go press" data-ok><span>${esc(go)}</span></button>`,(el,done)=>{ let pokes=0; fit($('[data-fit]',el)); a.leap(0,0,{t:.6,up:.9,then:()=>{ Sound.play('land'); a.noPeeking(); }}); onTap($('[data-ok]',el),()=>{ a.look(); setTimeout(done,340); }); onTap($('.spot',el),()=>{ Sound.play('wood'); a.peekaboo(); if(++pokes===4) joseDash(castById[p.id].c,1.05); }); },{spot:{tall:2.75,wide:2,set:'paint'}});
   }
   /* everyone, their paint and their points. Whoever has just earned some jumps into it */
   async function table(G,head,{tag='',next='Next',line=''}={}){

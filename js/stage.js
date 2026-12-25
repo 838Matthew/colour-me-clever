@@ -6,6 +6,7 @@ import { Jose } from './jose.js';
 import { Pot } from './pot.js';
 import { makeEnv } from './light.js';
 import { Tree, Snow, TREE } from './tree.js';
+import { Blocks } from './blocks.js';
 import { turned, ring, pipe, merge, place, block, V3, TAU } from './turning.js';
 const PI=Math.PI, HATS=['#FF3D8B','#FFC81A','#15B86C','#7C3FF2','#FF5E1F','#1D9DF2','#EA1F3D'];
 
@@ -76,7 +77,7 @@ export class Stage{
     this.cam=new T.PerspectiveCamera(17,1,.5,60); this.actors=[]; this.pots=[]; this.jose=null; this.clock=0;
     // framing: how tall one unit is on screen (px), where the feet stand (px from top), and what x is centred
     this.f={u:new Spring(150,70,15.5),y:new Spring(400,70,15.5),x:new Spring(0,70,15.5),cx:new Spring(innerWidth/2,70,15.5)}; this.W=this.H=0; this.dimS=new Spring(0,90,16); this.spotY=new Spring(.6,60,14);
-    this.drops=this.makeDrops(); this.speed=1; this.resize();
+    this.drops=this.makeDrops(); this.blocks=new Blocks(this); this.speed=1; this.resize();
   }
   resize(){ const w=innerWidth,h=innerHeight,q=this.q??1; if(w===this.W&&h===this.H&&q===this.Q) return; this.W=w;this.H=h;this.Q=q; this.r.setPixelRatio(Math.min(devicePixelRatio||1,2.5,Math.sqrt(3.6e6/(w*h)))*q); this.r.setSize(w,h,false); this.cam.aspect=w/h; this.U.asp.value=w/h; }
   // one still picture of one piece, taken between two frames so nobody sees the stage change
@@ -111,7 +112,7 @@ export class Stage{
   keep(a){ const s=this.shelf||(this.shelf={}); if(s[a.id]&&s[a.id]!==a) s[a.id].dispose(true); delete s[a.id]; s[a.id]=a; const ids=Object.keys(s); if(ids.length>12){ const o=s[ids[0]]; o.dispose(this.actors.some(x=>x.id===o.id)); delete s[ids[0]]; } }
   // carve these few before anybody asks for them, one at a time, so nothing hitches when they walk on
   ready(ids,more=[]){ const next=()=>{ if(document.hidden) return setTimeout(next,600); const id=ids.shift(); if(id){ if(!(this.shelf&&this.shelf[id])&&!this.actors.some(a=>a.id===id)){ const a=new Actor(id); a.coat(0); this.keep(a); this.r.compile(a.root,this.cam,this.scene); } } else { const f=more.shift(); if(!f) return; const g=f(this); if(g) this.r.compile(g,this.cam,this.scene); } setTimeout(next,140); }; setTimeout(next,140); }
-  clear(){ [...this.actors].forEach(a=>this.remove(a)); this.noPots(); this.takeTin(); this.noPuppy(); this.board(0); this.benches([]); this.roomKey=null; this.wipe(); }
+  clear(but){ [...this.actors].forEach(a=>a!==but&&this.remove(a)); this.noPots(); this.takeTin(); this.noPuppy(); this.blocks.clear(); this.board(0); this.benches([]); this.roomKey=null; this.wipe(); }
   wipe(){ if(this.prints){ this.prints.count=0; this.pn=0; } }
   puppy(){ if(!this.jose){ this.jose=new Jose(); } if(!this.jose.on){ this.jose.on=true; this.scene.add(this.jose.root); } return this.jose; }
   // whoever j is, they've been in the paint: a print every few steps
@@ -194,7 +195,7 @@ export class Stage{
     this.actors.forEach(a=>{ a.update(dt); if(a.crown){ const c=a.crown; for(let i=0;i<n;i++) c.sp.step(dt/n); c.position.y=Math.max(-.03,c.sp.x)-.03; c.rotation.y+=dt*(c.sp.x>.05?7:0); } });
     if(this.fir?.g.parent&&!this.fir.update(dt,this.clock)) this.scene.remove(this.fir.g);
     if(this.merry){ const on=!!this.snowy; if(on||this.flakes?.g.parent){ const s=this.flakes||(this.flakes=new Snow()), a=this.world(0,this.H,-2), b=this.world(this.W,0,-2); if(!s.g.parent) this.scene.add(s.g); if(!s.update(dt,this.clock,on,[a.x,b.x,Math.max(0,a.y),b.y])) this.scene.remove(s.g); } }
-    this.pots.forEach(p=>p.update(dt)); if(this.jose&&this.jose.on) this.jose.update(dt);
+    this.blocks.update(dt); this.pots.forEach(p=>p.update(dt)); if(this.jose&&this.jose.on) this.jose.update(dt);
     if(this.trail&&Math.abs(this.trail.j.x-this.trail.x)>.21){ const t=this.trail; t.x=t.j.x; t.side=-t.side; this.print(t.j.x,t.j.z,t.j.j.yaw.t,t.side); }
     if(this.tin){ const t=this.tin; t.g.position.set(t.x.x,t.y.x*.1,0); t.g.rotation.z=t.rock.x*.06-(t.x.v)*.012; t.top.rotation.z=-t.rock.x*.09; t.top.rotation.x=Math.sin(this.clock*2.2)*.010; if(t.leaving&&this.clock>t.leaving) this.takeTin(); }
     const M=this._m||(this._m=new T.Matrix4()), Q=new T.Quaternion(), S=V3(0,0,0), P=V3(0,0,0); this.D.forEach((d,i)=>{ if(d.life>0){ if(!d.flat){ d.vy-=12*dt; d.x+=d.vx*dt; d.y+=d.vy*dt; d.z+=d.vz*dt; if(d.y<.012&&d.vy<0){ d.flat=.001; d.y=.006; } } else { d.flat=Math.min(1,d.flat+dt*9); d.life-=dt*.55; }

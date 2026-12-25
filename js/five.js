@@ -31,7 +31,9 @@ export class Five{
   // everyone's points over every day played
   soFar(){ const T={}; Object.values(this.all()).forEach(l=>l.forEach(e=>{ const k=e.id+'|'+e.name.toLowerCase(), t=T[k]||(T[k]={id:e.id,name:e.name,points:0,days:0,time:0}); t.points+=score(e); t.days++; t.time+=e.time; })); return Object.values(T).sort((a,b)=>b.points-a.points||a.time-b.time); }
   days(){ return Object.keys(this.all()).length; }
-  write(day,list){ return `Colour Me Clever, ${this.name(day)}\n`+list.map(e=>{ const body=`${day}-${e.id}-${e.marks}-${e.time}-${b64(e.name)}`; return `${e.name} got ${score(e)} out of 5 in ${inWords(e.time)}\n${[...e.marks].map(m=>m==='1'?BLOCK[e.id]:'🪵').join('')}\ncmc-${body}-${check(body)}`; }).join('\n\n'); }
+  // one result, small enough to ride along in a link
+  line(day,e){ const body=`${day}-${e.id}-${e.marks}-${e.time}-${b64(e.name)}`; return `${body}-${check(body)}`; }
+  write(day,list){ return `Colour Me Clever, ${this.name(day)}\n`+list.map(e=>`${e.name} got ${score(e)} out of 5 in ${inWords(e.time)}\n${[...e.marks].map(m=>m==='1'?BLOCK[e.id]:'🪵').join('')}\ncmc-${this.line(day,e)}`).join('\n\n'); }
   // reads any number of results out of whatever was pasted, even a whole chat
   read(text){ const out=[]; for(const m of String(text).matchAll(/cmc-((\d{8})-([a-z]+)-([01]{5})-(\d{1,4})-([\w~]+))-([a-z0-9]{2})/g)){ const name=un64(m[6]).slice(0,14).trim(); if(check(m[1])===m[7]&&castById[m[3]]&&name) out.push({day:+m[2],e:{id:m[3],name,marks:m[4],time:+m[5]}}); } return out; }
 }

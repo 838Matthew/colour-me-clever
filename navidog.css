@@ -1,0 +1,14 @@
+/* Jose the Feliz Navidog, and the words that pop up when he sings: used by the game and by the walkthrough */
+.jose{position:fixed;left:0;top:0;z-index:40;pointer-events:none;opacity:0;transition:opacity .12s;will-change:transform}.jose.out{opacity:1}
+.sung{--red:#D3121E;--pop:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1);font-weight:800;line-height:.96;letter-spacing:.004em;color:#fff}
+.sung .ln{display:block;white-space:nowrap}.sung b{display:inline-block;font-weight:800}
+.sung i{display:inline-block;font-style:normal;transform-origin:50% 88%;transform:translateY(46%) rotate(var(--r)) scale(0);--e:var(--red);text-shadow:0 .016em 0 var(--e),0 .032em 0 var(--e),0 .048em 0 var(--e),0 .064em 0 var(--e),0 .080em 0 var(--e),0 .15em .13em rgb(10 2 30/.42)}
+.sung .ln+.ln i{--e:#0B7A38}
+.sung .on i{transform:none;transition:transform .62s var(--pop);transition-delay:calc(var(--n)*34ms)}
+.sung .hop i{animation:sung .46s cubic-bezier(.3,.7,.3,1);animation-delay:calc(var(--n)*30ms)}
+@keyframes sung{35%{transform:translateY(-22%) rotate(var(--r)) scale(1.08,1.12)}70%{transform:translateY(3%) scale(1.06,.92)}}
+.carol{position:fixed;left:0;right:0;z-index:39;text-align:center;pointer-events:none;rotate:-5deg}
+.carol.off i{transform:translateY(-30%) scale(0);transition:transform .26s cubic-bezier(.5,0,.9,.4);transition-delay:calc(var(--n)*16ms)}
+.hush{position:fixed;inset:0;z-index:38;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,rgb(30 8 70/.50),rgb(14 2 40/.74));animation:hush .5s both}.hush.off{opacity:0;transition:opacity .4s}
+@keyframes hush{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.sung i{transform:none}}

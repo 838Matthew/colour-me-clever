@@ -11,8 +11,8 @@ const split=code=>{ const m=/^([a-z]+)(\d\d)$/.exec(code||''); return m&&HUE[m[1
 export { live, split };
 
 export function makePhones(K){
-  const {$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,setSpot,onTap,sheet,points,tally,wash,img,castById,pauseBtn,closeBtn,Bag,SUBJECTS,subs,fit,when,choosePiece,nameThem,chooseMode,lineUp,roll,room:potRoom,pickPaint,paintRight,finale,sizeQ,tk,bump,copy,haptic,list,family}=K;
-  let R=null, me=null, mine=null, folk=new Map(), card=null, wake=null;
+  const {$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,setSpot,onTap,sheet,points,tally,wash,img,castById,pauseBtn,closeBtn,Bag,SUBJECTS,subs,fit,when,choosePiece,nameThem,chooseMode,lineUp,roll,room:potRoom,pickPaint,paintRight,finale,sizeQ,tk,bump,copy,haptic,list,family,reduced}=K;
+  let R=null, me=null, mine=null, folk=new Map(), card=null, wake=null, picked=null; // picked = our piece, still standing where we chose it
   const sayAnd=a=>list(a.map(p=>p.name)), toneOf=s=>s.t?toneBy(s.t):castById[s.c[0]], paintMe=o=>wash(mine.k==='tv'?(R?.leaderOnTop||'vi'):mine.t?toneBy(mine.t):mine.c[0],o);
   const awake=async()=>{ try{ wake=await navigator.wakeLock?.request('screen'); }catch{} };
   document.addEventListener('visibilitychange',()=>{ if(!R||!mine) return; R.nap(me,mine,document.hidden); if(!document.hidden) awake(); }); addEventListener('pagehide',()=>{ if(mine) R?.nap(me,mine,true); });
@@ -29,19 +29,25 @@ export function makePhones(K){
 
   // the way in for anyone: a colour and a number. No keyboard
   function askCode(){
-    let hue=null, n=''; const who=pick(CAST).id; stage.clear(); wash(who); let a=stage.add(who,{x:2.8,fill:0}); a.leap(0,0,{t:.55,up:.8,then:()=>{ Sound.play('land'); a.idle('happy'); }});
-    return screen('code',`<div class="top"><span class="tag">Join a game</span>${closeBtn}</div><h1 class="big" data-say aria-live="polite">What’s on<br>their screen?</h1><div class="spot"></div><div class="grid paints">${TONES.map(t=>`<button class="face paint press" style="--fc:${t.c};--fd:${t.deep}" data-t="${t.id}" aria-label="${HUE[t.id]}">${t.metal?'<i></i>':''}</button>`).join('')}</div>
-      <div class="keys">${[1,2,3,4,5,6,7,8,9,0].map(k=>`<button class="digit glass press" data-k="${k}"><span>${k}</span></button>`).join('')}</div>`,(el,done)=>{ let busy=false;
-        const show=async()=>{ $('[data-say]',el).innerHTML=hue||n?`${hue?HUE[hue]:'Which colour?'}<br>${hue||n?(n||'…').padEnd(2,'…'):''}`:'What’s on<br>their screen?'; $$('.paint',el).forEach(b=>b.classList.toggle('sel',b.dataset.t===hue)); if(!hue||n.length<2||busy) return; busy=true;
-          const r=new Room(hue+n); let ok=null; try{ ok=await r.exists(); }catch{} if(!el.isConnected) return; if(ok) return done(hue+n); busy=false; a.sad(); const was=split(hue+n).say; n=''; show(); Sound.play('wrong'); $('[data-say]',el).innerHTML=ok===null?'No internet<br>on this phone':`No game called<br>${was}`; };
-        $$('[data-t]',el).forEach(b=>onTap(b,()=>{ if(busy) return; hue=b.dataset.t; const t=toneBy(hue); wash(t,{time:.7}); stage.clear(); a=stage.add(who,{x:0,tone:t,fill:0}); a.coat(.36); a.happy(); stage.splash(0,.5,t,18); show(); })); $$('[data-k]',el).forEach(b=>onTap(b,()=>{ if(busy) return; if(n.length>1) n=''; if(!n&&b.dataset.k==='0') return; n+=b.dataset.k; Sound.note(+b.dataset.k,.5); show(); }));
-        onTap($('[data-v=home]',el),()=>done('home')); },{spot:{tall:2.7,wide:2.4,max:260,set:'shop'}});
+    let hue=null, n=''; const who=pick(CAST).id, B=stage.blocks, put=[], knock=()=>Sound.play('wood'); stage.clear(); wash(who); let a=stage.add(who,{x:-2.9,fill:0}); a.leap(-1.02,0,{t:.55,up:.8,then:()=>{ Sound.play('land'); a.idle('happy'); }});
+    return screen('code',`<div class="top"><span class="tag">Join a game</span>${closeBtn}</div><h1 class="big" data-say aria-live="polite">What’s on<br>their screen?</h1><div class="spot"></div><div class="grid paints toys">${TONES.map(t=>`<button class="face paint" data-t="${t.id}" aria-label="${HUE[t.id]}"></button>`).join('')}</div>
+      <div class="keys toys">${[1,2,3,4,5,6,7,8,9,0].map(k=>`<button class="digit" data-k="${k}" aria-label="${k}"></button>`).join('')}</div>`,(el,done)=>{ let busy=false; const say=$('[data-say]',el), here=()=>el.isConnected&&!el.classList.contains('leave');
+        // every button is a real block: a painted one for each colour, a wooden one for each number
+        const paints=$$('[data-t]',el).map((b,i)=>{ const k=B.add(null,{el:b,fill:.94,delay:.10+i*.018}); k.paint(toneBy(b.dataset.t)); k.lvl.x=k.lvl.t=1.3; return k; }), key=(b,delay=0)=>{ const k=B.add(+b.dataset.k,{el:b,fill:.88,delay}); if(hue) k.dye(toneBy(hue)); return b.block=k; }; $$('[data-k]',el).forEach((b,i)=>key(b,.24+i*.022));
+        const feel=(b,f)=>{ b.addEventListener('pointerdown',()=>{ f().press.t=.62; haptic(); }); ['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>{ f().press.t=0; })); }; $$('[data-t]',el).forEach((b,i)=>feel(b,()=>paints[i])); $$('[data-k]',el).forEach(b=>feel(b,()=>b.block));
+        const show=()=>{ say.innerHTML=!hue&&!n?'What’s on<br>their screen?':!hue?`${n}, and<br>the colour?`:n?`${HUE[hue]}<br>${n}`:`${HUE[hue]}, and<br>the number?`; $$('.paint',el).forEach(b=>b.classList.toggle('sel',b.dataset.t===hue)); };
+        const go=async()=>{ if(!hue||n.length<2||busy) return; busy=true; const r=new Room(hue+n), t0=performance.now(); let ok=null; try{ ok=await r.exists(); }catch{} await wait(Math.max(0,620-(performance.now()-t0))); if(!here()) return;
+          if(ok){ Sound.play('chosen'); a.happy(); put.forEach((b,i)=>setTimeout(()=>{ b.jump={y:.001,v:4.2}; stage.splash(b.at.x,.5,toneBy(hue),10); },i*110)); await wait(reduced?200:820); if(here()) done(hue+n); return; }
+          a.sad(); const was=split(hue+n).say; n=''; show(); Sound.play('wrong'); put.splice(0).forEach((b,i)=>{ b.o.thud=knock; b.no(); setTimeout(()=>b.tumble(i?1:-.4),180+i*90); }); say.innerHTML=ok===null?'No internet<br>on this phone':`There’s no<br>${was}`; busy=false; };
+        $$('[data-t]',el).forEach((b,i)=>onTap(b,()=>{ if(busy) return; hue=b.dataset.t; const t=toneBy(hue); wash(t,{time:.7}); a.dye(t); a.rise(.36); a.happy(); paints[i].press.v+=6; paints[i].wob.v+=3; stage.splash(-1.02,.5,t,18); Sound.play('splash'); $$('[data-k]',el).forEach((x,j)=>x.block.dye(t,.05+(j%5+Math.floor(j/5))*.05)); put.forEach(x=>x.dye(t)); show(); go(); }));
+        $$('[data-k]',el).forEach(b=>onTap(b,()=>{ if(busy) return; if(n.length>1){ n=''; put.splice(0).forEach((x,i)=>x.tumble(i?1:-.4)); } if(!n&&b.dataset.k==='0'){ b.block.no(); Sound.play('peg',.5); return; } const i=n.length, k=b.block; n+=b.dataset.k; Sound.note(+b.dataset.k,.5); Sound.play('leap'); k.o.el=null; put.push(k.leap(.10+i*.98,.12,{then:()=>{ if(!here()) return; knock(); a.jump(1.3); if(i) go(); }})); key(b,.22); show(); }));
+        onTap($('[data-v=home]',el),()=>done('home')); },{spot:{tall:2.62,wide:3.5,max:260,set:'shop'}});
   }
 
   // a whole team round one phone
   async function teamUp(taken){
-    const P=[]; while(true){ const c=await choosePiece(P,P.length?'Next one of us,<br>pick your piece':'First one of us,<br>pick your piece'), name=await nameThem(c.id,P); P.push({id:c.id,name,coats:0,goal:5}); stage.remove(c.actor); if(P.length>=6) break;
-      const spot=lineUp(P,{fills:P.map(()=>0),under:34,set:'shop'}); P.forEach((p,i)=>setTimeout(()=>p.actor.wave(),300+i*160));
+    const P=[]; while(true){ const c=await choosePiece(P,P.length?'Next one of us,<br>pick your piece':'First one of us,<br>pick your piece'), name=await nameThem(c.id,P); const fresh={id:c.id,name,coats:0,goal:5,actor:c.actor,hop:1}; P.push(fresh); if(P.length>=6) break;
+      const spot=lineUp(P,{fills:P.map(()=>.36),under:34,set:'shop',keep:true}); P.forEach((p,i)=>p!==fresh&&setTimeout(()=>p.actor.wave(),900+i*160));
       const v=await screen('wide lineup',`<h1 class="big">Who else is on<br>this phone?</h1><div class="spot"></div>${roll(P)}<button class="alt glass press" data-v="add"><span>Add another of us</span></button><button class="go press" data-v="ok" ${P.length<2?'disabled':''}><span>That’s our team</span></button>`,(el,done)=>$$('[data-v]',el).forEach(b=>onTap(b,()=>done(b.dataset.v))),{spot}); if(v==='ok') break; }
     const t=await pickPaint(P,5,taken,'Pick your<br>team’s paint'), tone=toneBy(t); return {k:'team',n:tone.name,the:tone.the,c:P.map(p=>p.id),m:P.map(p=>p.name),t};
   }
@@ -51,7 +57,7 @@ export function makePhones(K){
     // a piece is ours the moment we pick it, before we've typed a name. Two at once: whoever reached the room first keeps it
     const theirs=()=>(r?r.sides:sides).filter(s=>s.k==='one'&&s.pid!==me&&!(s.h&&s.z)).map(s=>({id:s.c[0],name:s.h?'Taken':s.n})); if(r) me=newId();
     const hold=async id=>{ mine={k:'one',n:castById[id].name.split(' ')[0],c:[id],h:1}; await r.join(me,mine); await Promise.race([r.until(()=>r.sides.some(s=>s.pid===me)),wait(5000)]); const at=r.sides.findIndex(s=>s.pid===me), won=at>=0&&!r.sides.slice(0,at).some(s=>s.k==='one'&&s.c[0]===id&&!(s.h&&s.z)); if(!won) await r.put('p/'+me,null,1); return won; };
-    const {id,actor}=await choosePiece(theirs(),'Pick your piece',r&&{who:theirs,watch:f=>r.watch(f),hold}), name=await nameThem(id,theirs()); stage.remove(actor); store.set('mine',[{id,name},...store.get('mine',[]).filter(m=>m.id!==id)].slice(0,8)); return {k:'one',n:name,c:[id]};
+    const {id,actor}=await choosePiece(theirs(),'Pick your piece',r&&{who:theirs,watch:f=>r.watch(f),hold}), name=await nameThem(id,theirs()); picked=actor; store.set('mine',[{id,name},...store.get('mine',[]).filter(m=>m.id!==id)].slice(0,8)); return {k:'one',n:name,c:[id]};
   }
 
   async function phones(code,back){
@@ -84,12 +90,14 @@ export function makePhones(K){
   const join=code=>`${HOME}?j=${code}`;
   function qr(code,tone){ const {data,size}=encode(join(code),{ecc:'M',border:2}); let d=''; data.forEach((row,y)=>row.forEach((on,x)=>{ if(on) d+=`M${x} ${y}h1v1h-1z`; })); return `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="Scan to join ${split(code).say}"><path fill="#14100c" d="${d}"/></svg>`; }
   function lobby(r,s){
-    const c=split(r.code), lead=()=>r.leads(me), seen=new Set(); let goal=s.goal; paintMe(); stage.clear(); folk.forEach(p=>p.actor=null);
+    const c=split(r.code), lead=()=>r.leads(me), seen=new Set(); let goal=s.goal; paintMe(); folk.forEach(p=>p.actor=null); if(picked&&stage.actors.includes(picked)){ stage.clear(picked); const p=cast(r.playing,{pts:{},goal}).find(p=>p.pid===me); if(p) Object.assign(p,{actor:picked,hop:1}); } else stage.clear(); picked=null;
     const people=()=>cast(r.playing,{pts:{},goal}), names=P=>P.map(p=>`<div><b>${esc(p.name)}</b>${p.side.k==='team'?`<small>${p.side.m.length} of them</small>`:''}</div>`).join('');
     const place=()=>lineUp(people(),{fills:people().map(()=>.36),under:46,set:'shop',keep:true});
-    return screen(mine.k==='tv'?'lobby tv':'lobby',`<div class="top"><span class="tag">A phone each</span>${closeBtn}</div><div class="invite"><div class="qr">${qr(r.code)}</div><div><p class="lede">Point another phone’s camera here, or join</p><h1 class="big code"><i style="--fc:${c.tone.c}"></i>${c.say}</h1><button class="chip glass press" data-send><span>Send the link</span></button></div></div><div class="spot"></div><div class="names"></div>
+    return screen(mine.k==='tv'?'lobby tv':'lobby',`<div class="top"><span class="tag">A phone each</span>${closeBtn}</div><div class="invite"><div class="qr">${qr(r.code)}</div><div><p class="lede">Point another phone’s camera here, or join</p><h1 class="big code" aria-label="${c.say}"><span>${HUE[c.hue]}</span>${[...c.n].map(d=>`<b class="cube" aria-hidden="true">${d}</b>`).join('')}</h1><button class="chip glass press" data-send><span>Send the link</span></button></div></div><div class="spot"></div><div class="names"></div>
       <div class="seg glass" style="--n:2;--at:${goal===5?0:1}"><span class="thumb"></span>${[[5,'Quick game'],[10,'Long game']].map(([n,t])=>`<button class="press" data-l="${n}" aria-pressed="${goal===n}">${tk}<span>${t}<small>First to ${n}</small></span></button>`).join('')}</div><button class="go press" data-go><span></span></button><p class="lede wait"></p>`,(el,done)=>{
         const go=$('[data-go]',el), seg=$('.seg',el), line=$('.wait',el);
+        { const h=$('.code',el), t=$('span',h); let k=parseFloat(getComputedStyle(t).fontSize); while(h.scrollWidth>h.clientWidth+1&&k>18) t.style.fontSize=(k-=1)+'px'; }
+        $$('.cube',el).forEach((b,i)=>{ const k=stage.blocks.fallTo(b,+c.n[i],{z:1.4,fill:.86,delay:.35+i*.16,height:5,turn:i?6.6:-7.4,knock:j=>Sound.play(j===1?'wood':'peg',.6)}); k.paint(c.tone); k.lvl.x=k.lvl.t=.80; }); // the number tumbles in
         const fresh=()=>{ if(!el.isConnected) return; const P=people(), n=P.length+(r.screens.length?1:0), L=lead(); $('.names',el).innerHTML=names(P); setSpot(place()); P.forEach(p=>{ if(!seen.has(p.pid)){ if(seen.size) Sound.play('leap'); seen.add(p.pid); when(520,()=>{ Sound.play('land'); p.actor?.wave(); }); } });
           go.hidden=seg.hidden=!L; line.hidden=L; go.disabled=n<2; $('span:last-child',go).textContent=n<2?'Waiting for another phone':r.screens.length?`Start with ${P.length===1?'one phone':`${P.length} phones`}`:`Start with ${P.length} phones`; line.textContent=r.leader?`${r.leader.n} will start the game when everyone’s in.`:''; };
         const off=r.watch(()=>{ el.isConnected?fresh():off(); }); fresh();

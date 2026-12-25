@@ -1,6 +1,6 @@
 // The pieces: turned beech, dipped in gloss paint.
 import { T,V3,TAU,turned,ball,ring,merge,place } from './turning.js';
-import { faceAtlas, faceCell } from './faces.js';
+import { faceAtlas, faceCell, eyesOf } from './faces.js';
 import { HEADS } from './heads.js';
 import { castById } from './cast.js';
 export { T };
@@ -9,7 +9,7 @@ const lin=h=>new T.Color(h);
 /* ---------- wood and paint ---------- */
 const PRE=`
 varying vec3 vRest; varying vec3 vNo; varying float vWy;
-uniform float uLevel, uFace, uSeed, uGlow, uMetal; uniform vec3 uPaint, uInk, uInkP, uWoodA, uWoodB; uniform sampler2D uAtlas; uniform vec2 uCell; uniform vec4 uFaceBox;
+uniform float uDeep, uLevel, uFace, uSeed, uGlow, uMetal; uniform vec3 uPaint, uInk, uInkP, uWoodA, uWoodB; uniform sampler2D uAtlas; uniform vec2 uCell; uniform vec4 uFaceBox;
 float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
@@ -20,7 +20,7 @@ float lipAt(float e){ return smoothstep(0.,.010,e)*(1.-.42*smoothstep(.014,.060,
 float gPaint=0.;
 `;
 const COLOR=`
-if(vWy<-.004) discard; // nothing shows below the floor: that part is in the tin
+if(vWy<uDeep) discard; // nothing shows below the floor: that part is in the tin
 {
   vec3 q=vRest+vec3(uSeed*3.1,0.,uSeed*1.7);
   float warp=n3(q*vec3(2.4,.55,2.4))*.9+n3(q*vec3(5.,1.1,5.))*.28;
@@ -46,7 +46,7 @@ if(vWy<-.004) discard; // nothing shows below the floor: that part is in the tin
 `;
 function dress(mat,u){
   mat.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,u);
+    Object.assign(s.uniforms,{uDeep:{value:-.004}},u);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 rest; varying vec3 vRest; varying vec3 vNo; varying float vWy;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=rest; vNo=normal; vWy=(modelMatrix*vec4(position,1.)).y;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+PRE)
       .replace('#include <color_fragment>',COLOR)
@@ -61,7 +61,7 @@ function dress(mat,u){
       // full gloss at the very rim would mirror a dark room that isn’t there, hence the F90
       .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=gPaint; material.clearcoatF90=.30;\n#endif');
   };
-  mat.customProgramCacheKey=()=>'dip5'; return mat;
+  mat.customProgramCacheKey=()=>'dip6'; return mat;
 }
 const M={
   mouth:new T.MeshPhysicalMaterial({color:'#3A0D16',roughness:.62}), tongue:new T.MeshPhysicalMaterial({color:'#D9576E',roughness:.34,clearcoat:.6,clearcoatRoughness:.25}),
@@ -84,7 +84,7 @@ function shared(){
   G.hand=merge([place(ball(.095,26,18),0,-.262,0,0,0,0,[1,1.08,.92]),place(ball(.042,16,12),0,-.235,.086)]);
   G.neck=ball(.115,24,16);
 }
-const NECK=1.045, SHY=.838, SHX=.268, HIPX=.130;
+const NECK=1.045, SHY=.838, SHX=.268, HIPX=.130, ARM=[.238,.262], DOWN=V3(0,-1,0);
 const atlases={};
 export class Figure{
   constructor(id){
@@ -107,7 +107,7 @@ export class Figure{
     const root=this.root=new T.Group(), hop=this.hop=grp(root), bod=this.bod=grp(hop,0,.30,0);
     this.legs=[-1,1].map(s=>{ const g=grp(hop,s*HIPX,.33,0); mesh(g,G.leg.clone(),kit.wood); mesh(g,G.foot.clone(),kit.wood); return g; });
     mesh(bod,G.body.clone().translate(0,-.30,0),kit.wood);
-    this.arms=[-1,1].map(s=>{ const sh=grp(bod,s*SHX,SHY-.30,0), a=grp(sh); a.rotation.z=s*.46; mesh(a,G.upper.clone(),kit.wood); const el=grp(a,0,-.238,0); mesh(el,G.lower.clone(),kit.wood); mesh(el,G.hand.clone(),kit.wood); el.rotation.z=-s*.22; return {s,sh,a,el}; });
+    this.arms=[-1,1].map(s=>{ const sh=grp(bod,s*SHX,SHY-.30,0), a=grp(sh); a.rotation.z=s*.46; const up=mesh(a,G.upper.clone(),kit.wood); const el=grp(a,0,-ARM[0],0), lo=mesh(el,G.lower.clone(),kit.wood), hand=mesh(el,G.hand.clone(),kit.wood); el.rotation.z=-s*.22; return {s,sh,a,el,up,lo,hand}; });
     const nk=this.neck=grp(bod,0,NECK-.30,0); mesh(nk,G.neck.clone(),kit.wood);
     const hg=this.head=grp(nk); mesh(hg,def.head,kit.head);
     (def.extra||[]).forEach(([g,m])=>mesh(hg,g,mat(m)));
@@ -119,11 +119,20 @@ export class Figure{
     root.traverse(o=>{ if(!o.isMesh) return; const p=o.geometry.attributes.position, a=new Float32Array(p.count*3), v=V3(0,0,0); for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld); a[i*3]=v.x;a[i*3+1]=v.y;a[i*3+2]=v.z; } o.geometry.setAttribute('rest',new T.BufferAttribute(a,3)); });
     this.mood('calm');
   }
+  // where each eye is on the wood, found once by looking straight at the face
+  eyes(){ if(this._eyes) return this._eyes; const f=this.def, fs=.80*(f.fs||1), e=eyesOf(this.id), ray=new T.Raycaster(), m=new T.Mesh(f.head,new T.MeshBasicMaterial()); return this._eyes=[-1,1].map(s=>{ const x=s*e.x*fs, y=f.face[1]+e.y*fs; ray.set(V3(x,y,3),V3(0,0,-1)); const hit=ray.intersectObject(m)[0]; return {x,y,z:hit?hit.point.z:.3,h:e.h*fs}; }); }
+  // hands over the eyes, k from 0 (wherever the arm was) to 1 (covered). The arms grow as long as they need to
+  shield(kl,kr){ this.neck.updateMatrix(); this.eyes().forEach((e,i)=>{ const k=Math.max(0,Math.min(1.06,i?kr:kl)), A=this.arms[i], s=A.s, big=Math.max(1.2,Math.min(1.5,e.h/.115)), hr=.095*big, on=1+(big-1)*Math.min(1,k);
+      const to=V3(e.x+s*.012,e.y-.004,e.z+hr*.72).applyMatrix4(this.neck.matrix).sub(A.sh.position), D=to.length(), long=Math.max(1,D/((ARM[0]+ARM[1])*.94)), g=1+(long-1)*Math.min(1,k), a=ARM[0]*long, b=ARM[1]*long;
+      const along=(a*a-b*b+D*D)/(2*D), out=Math.sqrt(Math.max(0,a*a-along*along)), dir=to.clone().divideScalar(D), pole=V3(s*1,-.55,.35); pole.addScaledVector(dir,-pole.dot(dir)).normalize(); const elbow=dir.clone().multiplyScalar(along).addScaledVector(pole,out);
+      const qa=new T.Quaternion().setFromUnitVectors(DOWN,elbow.clone().normalize()), back=elbow.clone().sub(to).normalize(), thumb=V3(-s*.35,.9,-.25); thumb.addScaledVector(back,-thumb.dot(back)).normalize();
+      const qb=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(back.clone().cross(thumb),back,thumb)).premultiply(qa.clone().invert());
+      A.a.quaternion.slerp(qa,k); A.el.quaternion.slerp(qb,k); const w=1+(on-1)*.8; A.up.scale.set(w,g,w); A.lo.scale.set(w,g,w); A.el.position.y=-ARM[0]*g; A.hand.scale.setScalar(on); A.hand.position.y=-ARM[1]*(g-on); }); }
   mood(m){ if(m===this._mood) return; this._mood=m; const c=faceCell(m); this.u.uCell.value.set(c[0],c[1]); if(this.jaw) this.jaw.rotation.x={happy:.26,laugh:.40,wow:.34,sad:.0,smug:.06}[m]||0; }
   levelFor(f){ return f<=0?-1:f>=1?this.height+.2:.10+(this.height-.10)*f; } // 0 = bare wood, 1 = head to toe
   // in a team, everyone goes in the same paint
   dye(t){ this.tone=t||this.info; const u=this.u, i=this.tone; u.uPaint.value=lin(i.p||i.c); u.uInkP.value=lin(i.ink); u.uMetal.value=i.metal||0; }
-  coat(f){ this.fill=f; this.u.uLevel.value=this.levelFor(f); }
+  coat(f){ this.climb=null; this.fill=f; this.u.uLevel.value=this.levelFor(f); }
   dispose(twin){ if(!twin){ atlases[this.id]?.dispose(); delete atlases[this.id]; } this.root.traverse(o=>{ if(o.isMesh) o.geometry.dispose(); }); Object.values(this.kit).forEach(m=>m&&m.dispose()); }
 }
 export function crown(){

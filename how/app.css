@@ -17,6 +17,7 @@ button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:po
 .front{background:#6A2CE0;container-type:size}
 .front header{flex:none;padding:clamp(20px,4.6cqh,54px) clamp(22px,5cqw,72px) clamp(26px,5cqh,56px);position:relative;z-index:13}
 .front h1{font-weight:800;font-size:min(17cqw,12.4cqh,124px);line-height:.92;letter-spacing:-.012em}
+.front .host{display:none;font-weight:700;font-size:clamp(15px,min(4.4cqw,2.6cqh),26px);margin-top:.5em}.guided .front .host{display:block}.front h1,.front .host{transition:opacity .3s}.front.sings h1,.front.sings .host{opacity:0}
 .front header img{display:none;width:min(24cqw,44cqh);margin-top:3cqh;filter:drop-shadow(0 18px 20px rgb(0 0 0/.3))}
 .coats{flex:1;position:relative;display:flex;flex-direction:column;min-height:0}
 .coat{position:relative;flex:1 1 0;min-height:0;container-type:size;background:linear-gradient(rgb(0 0 0/.10),transparent 38%),var(--k);z-index:var(--z);animation:coat .62s var(--out) backwards;animation-delay:calc(var(--n)*85ms);transform-origin:50% 0;text-align:left;width:100%;display:block}
@@ -74,7 +75,7 @@ button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:po
 .dim{position:absolute;inset:0;background:rgb(10 5 25/.38)}
 /* Apple's own screens, kept bare: only the thing to tap has words */
 .sheet{position:absolute;left:8px;right:8px;bottom:8px;border-radius:40px;background:#f4f3f8;color:#17132b;font:500 18px/1.2 -apple-system,system-ui,sans-serif;padding:22px 20px;box-shadow:0 -10px 40px rgb(0 0 0/.2)}
-.sheet.menu{left:auto;width:270px;bottom:92px;right:12px;padding:10px 0;border-radius:30px}
+.sheet.menu{right:auto;width:270px;bottom:92px;left:12px;padding:10px 0;border-radius:30px}
 .row{height:54px;display:flex;align-items:center;gap:14px;padding:0 20px}.row svg{width:24px;height:24px;flex:none}
 .bone{background:#d9d7e2;border-radius:7px;height:14px}.bone.o{width:24px;height:24px;border-radius:8px;flex:none}
 .apps{display:flex;gap:18px;margin:18px 0 22px}.apps div{text-align:center;font-size:12.5px;width:66px}.apps u{display:grid;place-items:center;width:62px;height:62px;border-radius:31px;background:#dcdae4;margin:0 auto 8px;text-decoration:none}.apps svg{width:26px;height:26px}.apps .bone{height:9px;width:44px;margin:0 auto}
