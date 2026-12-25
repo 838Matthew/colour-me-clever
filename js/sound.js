@@ -2,7 +2,7 @@
 import { buzz } from './buzzers.js';
 // The tunes are played live on the marimba, and every piece has its own key, so each player sounds like themselves.
 const FILES=['tap','knock','land','lock','whoosh','splash','out','tin','ting','bark','paws','fall','cards','pour','clap','snap'], BARS=[41,48,55,59,65,72,79,83,89,96];
-let ctx=null, bus=null, room=null, raw={}, buf={}, busy={};
+let ctx=null, mic=null, wave=null, bus=null, room=null, raw={}, buf={}, busy={};
 const names=[...FILES,...BARS.map(n=>'m'+n)];
 // fetched quietly while the title is up, decoded at the first touch
 const fetched=Promise.all(names.map(n=>fetch(new URL('../snd/'+n+'.mp3',import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).then(b=>{ raw[n]=b; }).catch(()=>{})));
@@ -22,6 +22,12 @@ export const Sound={
   note(i,g=.5){ if(this.on&&ctx) bar(this.key+i,0,g); },
   tone(n,g=.6){ if(this.on&&ctx) bar(n,0,g,.3); }, // one exact note, for the tunes
   buzz(i){ if(this.on&&ctx) buzz(ctx,bus,i); }, // somebody's own buzzer
+  // José talking: part of one recording, from a to b seconds. Gives back how to stop it, and when it ends
+  async open(bytes){ return ctx?new Promise((r,x)=>{ const p=ctx.decodeAudioData(bytes,r,x); p&&p.catch&&p.catch(x); }):null; },
+  get awake(){ return this.on&&!!ctx&&ctx.state==='running'; },
+  speak(b,a,z){ if(!this.awake) return null; if(!mic){ mic=ctx.createAnalyser(); mic.fftSize=512; const g=ctx.createGain(); g.gain.value=1.25; mic.connect(g); g.connect(bus); } const s=ctx.createBufferSource(), v=ctx.createGain(), at=ctx.currentTime+.02, n=Math.min(b.duration-a,z-a); s.buffer=b; v.gain.setValueAtTime(0,at); v.gain.linearRampToValueAtTime(1,at+.012); v.gain.setValueAtTime(1,at+n-.03); v.gain.linearRampToValueAtTime(0,at+n); s.connect(v); v.connect(mic); s.start(at,Math.max(0,a),n); return {ms:n*1000+20,stop(){ try{ v.gain.cancelScheduledValues(0); v.gain.setTargetAtTime(0,ctx.currentTime,.02); s.stop(ctx.currentTime+.09); }catch{} }}; },
+  // how wide his mouth should be this moment, 0 to 1
+  loud(){ if(!mic) return 0; const d=wave||(wave=new Float32Array(mic.fftSize)); mic.getFloatTimeDomainData(d); let e=0; for(let i=0;i<d.length;i++) e+=d[i]*d[i]; return Math.min(1,Math.max(0,Math.sqrt(e/d.length)*5.6-.06)); },
   play(n,i=0){ if(!this.on||!ctx) return; const now=ctx.currentTime; if(busy[n]&&now-busy[n]<.045) return; busy[n]=now; const k=this.key;
     switch(n){
       case 'tap': hit('tap',{g:.55,r:jig()}); break;

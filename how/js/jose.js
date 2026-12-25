@@ -40,7 +40,7 @@ export class Jose{
     const grain=()=>{ root.updateMatrixWorld(true); root.traverse(o=>{ if(!o.isMesh||o.geometry.attributes.rest) return; const p=o.geometry.attributes.position,a=new Float32Array(p.count*3),v=V3(0,0,0); for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld); a[i*3]=v.x+r()*.0;a[i*3+1]=v.y;a[i*3+2]=v.z; } o.geometry.setAttribute('rest',new T.BufferAttribute(a,3)); }); }; grain();
     this.shop={grp,mesh,coat,wood,grain,r};
     const S=(v,k,c)=>new Spring(v,k,c); this.j={yaw:S(.0,60,12),sit:S(0,90,13),headX:S(0,140,12),headY:S(0,110,12),headZ:S(0,120,10),squash:S(0,320,14),tongue:S(0,120,14),ear:S(0,90,7),flop:S(0,60,5),air:S(0,190,20),paw:S(0,200,20),pitch:S(0,120,16),mouth:S(0,420,24),lean:S(0,70,8.5)}; root.rotation.order='ZYX';
-    this.x=0;this.y=0;this.z=0;this.vy=0;this.clock=0;this.gait=0;this.walk=null;this.trot=0;this.wag=1;this.script=[];this.nextBlink=2;this.nextTilt=2;this.calm=true;
+    this.x=0;this.y=0;this.z=0;this.vy=0;this.clock=0;this.gait=0;this.walk=null;this.trot=0;this.wag=1;this.script=[];this.was=-1;this.nod=0;this.nextBlink=2;this.nextTilt=2;this.calm=true;
   }
   set(o){ for(const k in o) this.j[k].t=o[k]; return this; }
   run(l){ this.script=l.map(([t,f])=>[this.clock+t,f]); return this; }
@@ -57,6 +57,13 @@ export class Jose{
       const tin=this.tinsel=grp(this.neck,0,.018,.006); tin.rotation.x=.35; const foil=(c,n,l)=>{ const G=[]; for(let i=0;i<n;i++){ const a=r()*TAU, b=r()*TAU, s=l*(.7+.6*r()), w=.0052+.003*r(), g=new T.PlaneGeometry(w,s,1,3); g.translate(0,s/2,0); const cu=(r()-.5)*7; bend(g,(x,y,z)=>[x,y,z+cu*y*y]); g.deleteAttribute('uv'); const d=V3(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b)).add(V3((r()-.5)*.9,(r()-.5)*.9,(r()-.5)*.9)).normalize(), q=new T.Quaternion().setFromUnitVectors(V3(0,1,0),d).multiply(new T.Quaternion().setFromAxisAngle(V3(0,1,0),r()*TAU)); g.applyMatrix4(new T.Matrix4().compose(V3(Math.cos(a)*.142,(r()-.5)*.03,Math.sin(a)*.142),q,V3(1,1,1))); G.push(g); } return mesh(tin,merge(G),new T.MeshPhysicalMaterial({color:c,metalness:1,roughness:.2,side:T.DoubleSide,envMapIntensity:1.5})); };
       foil('#10A845',860,.092); foil('#F4F7FF',330,.100); foil('#FFC93A',150,.086); grain(); }
     this.hat.visible=this.tinsel.visible=on; this.band.visible=!on; return this; }
+  // the host of the show: a little top hat, a bow tie, and a microphone on a stand
+  host(on=true){ if(!on&&!this.topper) return this; if(!this.topper){ const {grp,mesh,grain}=this.shop, ink=new T.MeshPhysicalMaterial({color:'#1A1230',roughness:.26,clearcoat:1,clearcoatRoughness:.06}), red=new T.MeshPhysicalMaterial({color:'#E3121F',roughness:.24,clearcoat:1,clearcoatRoughness:.07}), steel=new T.MeshPhysicalMaterial({color:'#D9DDE6',metalness:1,roughness:.28}), net=new T.MeshPhysicalMaterial({color:'#8E94A3',metalness:1,roughness:.55});
+      const h=this.topper=grp(this.head,.045,.262,-.020); h.rotation.set(-.12,0,-.20);
+      mesh(h,turned([[0,.225],[.100,.225],[.116,.219],[.121,.206],[.112,.150],[.106,.080],[.108,.030],[.116,.016],[.160,.010],[.186,.022],[.194,.016],[.186,.002],[.150,-.010],[0,-.010]],44),ink); mesh(h,turned([[.105,.090],[.1190,.088],[.1200,.040],[.1200,.024],[.106,.024]],44),red);
+      const b=this.bow=grp(this.neck,0,-.028,.158); b.rotation.x=.18; b.scale.setScalar(1.3); const wing=s=>{ const g=bend(ball(1,26,18),(x,y,z)=>{ const k=(x*s+1)/2; return [s*(.012+.100*k),y*(.020+.052*k),z*(.020+.012*k)+.010*Math.cos(y*7)*k]; }); g.computeVertexNormals(); return g; }; mesh(b,merge([wing(-1),wing(1)]),red); mesh(b,place(ball(1,18,12),0,0,.012,0,0,0,[.026,.030,.024]),red);
+      const m=this.mic=grp(this.root,.165,0,.56); mesh(m,turned([[0,.030],[.030,.030],[.060,.022],[.112,.014],[.118,.006],[.112,0],[0,0]],32),ink); mesh(m,place(turned([[0,.60],[.010,.60],[.012,.58],[.012,0],[0,0]],14),0,.02,0),steel); const hd=grp(m,0,.655,0); hd.rotation.set(-.62,-.42,0); mesh(hd,turned([[0,-.115],[.020,-.112],[.027,-.040],[.034,-.020],[0,-.018]],22),ink); mesh(hd,place(ball(1,24,18),0,.030,0,0,0,0,[.056,.062,.056]),net); mesh(hd,place(ring(.055,.0065,10,30),0,.022,0,PI/2,0,0),steel); mesh(hd,place(ring(.057,.0045,10,30),0,.030,0,0,0,0),steel); mesh(hd,place(ring(.057,.0045,10,30),0,.030,0,0,PI/2,0),steel); grain(); }
+    this.topper.visible=this.bow.visible=this.mic.visible=on; if(on&&this.hat) this.hat.visible=this.tinsel.visible=false; this.band.visible=!on; return this; }
   goTo(x,z=0,speed=1.7,then){ const dx=x-this.x,dz=z-this.z,L=Math.hypot(dx,dz); if(L<.02){ then&&then(); return this; } this.set({sit:0}); this.walk={x,z,speed,then}; this.j.yaw.t=Math.atan2(dx,dz); return this; }
   sit(yaw=0){ return this.set({sit:1,yaw}); }
   hopUp(v=3){ this.vy=v; this.j.squash.v+=2.5; return this; }
@@ -81,6 +88,7 @@ export class Jose{
     this.ears.forEach((e,i)=>{ const s=i?1:-1; e.rotation.z=s*(.10+J.ear.x*.5+(mv?Math.abs(Math.sin(g+.6))*.22:0)+Math.abs(J.headZ.x)*.2); e.rotation.x=-J.headX.x*.5; });
     if(this.hat?.visible){ const k=J.flop, a=-J.headZ.x*.9-J.headY.x*.35-(mv?Math.sin(g*2)*.22:0)-this.vy*.10+Math.sin(c*1.7)*.05; k.t=a; this.flop(Math.max(-2.2,Math.min(1.1,k.x*1.5))); }
     this.tail.rotation.z=Math.sin(c*(7+this.wag*4))*(.28+.16*this.wag); this.tail.rotation.x=.12*sit;
+    if(this.voice){ const v=this.voice(); if(v>=0){ if(v>.14&&this.was<=.14){ J.squash.v+=.55; J.ear.v+=1.4; if(c>this.nod){ this.nod=c+.5+Math.random()*.7; this.set({headX:-.05+(Math.random()-.5)*.20,headZ:(Math.random()-.5)*.34,headY:(Math.random()-.5)*.34}); } } this.was=v; J.mouth.t=v; this.nextTilt=c+1.2; } else if(this.was>=0){ this.was=-1; J.mouth.t=0; this.set({headX:0}); } }
     { const m=Math.max(0,J.mouth.x); this.jaw.visible=m>.03; this.jaw.rotation.x=m*.62; this.jaw.position.y=-.098-m*.030; }
     this.tongue.scale.setScalar(Math.max(.001,J.tongue.x));
   }

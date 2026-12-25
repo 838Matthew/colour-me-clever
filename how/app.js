@@ -33,7 +33,8 @@ const CH={
   {v:`<div class="chat"><h4>Family chat</h4><div class="b"><img src="s/result.webp" alt=""><p>I got 5 out of 5 on Colour Me Clever. Can you beat that?<br><u>${LIVE.replace('https://','').replace(/\/$/,'')}</u></p></div><div class="b r">Right, my turn</div></div>${stat('name')}`,chat:1,t:'.chat .b u',h:'It lands in the chat. Tap the link to see what they see.'},
   {v:saf('five-both'),h:'Both scores, side by side.',p:'On an iPhone the link opens in the browser. Your icon gets the score too, so there’s only ever one game.',end:1}]},
  start:{of:'each',k:'#0E9A5F',d:'#04452A',run:'live',steps:[
-  {v:icon('live-home'),t:R['live-home'],wide:1,h:'Tap A phone each.'},
+  {v:icon('live-home'),t:R['live-home'],h:'Tap All the games.'},
+  {v:icon('live-pick'),t:R['live-pick'],h:'Swipe to A phone each. Tap Play this.'},
   {v:icon('live-start'),t:R['live-start'],h:'Tap Start a game.'},
   {v:icon('live-who'),t:R['live-who'],h:'Tap Just me.',p:'Sharing one phone between two of you? Tap A team of us.'},
   {v:icon('live-alone'),t:R['live-alone'],h:'Hold this up. They point their cameras at it.'},
@@ -47,20 +48,20 @@ const CH={
   {v:saf('join-pick'),t:inSaf(R['join-pick']),h:'Pick a piece nobody has.',p:'Once somebody has a piece, it goes grey with their name on.'},
   {v:saf('join-lobby'),h:'You’re in. They’ll start the game.',end:1,more:['code','No camera?']}]},
  code:{of:'each',k:'#0E9A5F',d:'#04452A',run:'live',steps:[
-  {v:icon('live-home'),t:R['live-home'],wide:1,h:'No camera? Tap A phone each.'},
+  {v:icon('live-home'),t:R['live-home'],h:'No camera? Tap All the games.'},
+  {v:icon('live-pick'),t:R['live-pick'],h:'Swipe to A phone each. Tap Play this.'},
   {v:icon('live-start'),t:R['live-join'],h:'Tap Join a game.'},
   {v:icon('join-code'),t:R['join-code'],h:'Tap the colour and number on their screen.',end:0,last:1}]},
  tv:{of:'each',k:'#0E9A5F',d:'#04452A',run:'live',pad:1,steps:[
-  {v:`<img class="shot" src="s/tv-home.webp" alt="" style="height:100%">`,t:R['tv-home'],wide:0,h:'On the iPad, tap A phone each, then Start a game.'},
-  {v:`<img class="shot" src="s/tv-who.webp" alt="" style="height:100%">`,t:R['tv-who'],h:'Tap Nobody. It’s just the screen.'},
-  {v:`<img class="shot" src="s/tv-lobby.webp" alt="" style="height:100%">`,t:R['tv-lobby'],h:'Phones join with the code. Tap Start.'},
-  {v:`<img class="shot" src="s/tv-ask.webp" alt="" style="height:100%">`,mini:'tv-phone',h:'Questions up there, answers on your phones.',end:1}]},
+  {v:`<img class="shot" src="s/tv-home.webp" alt="" style="height:100%">`,t:R['tv-home'],wide:1,h:'On the iPad or the laptop, tap Play on the TV.'},
+  {v:`<img class="shot" src="s/tv-lobby.webp" alt="" style="height:100%">`,t:R['tv-lobby'],h:'Point your phones at the code. Then tap Start.'},
+  {v:`<img class="shot" src="s/tv-ask.webp" alt="" style="height:100%">`,mini:'tv-phone',h:'Questions up there, answers on your phones.',p:'First you try your buzzers and one for practice. Any phone can run the game: tap the little remote.',end:1}]},
 };
 const WAYS=[['start','I’m starting it','Everybody else joins you.','earl','#8792A6'],['join','I’m joining in','Somebody’s already started.','lime','#9BD01E'],['tv','We’ve got a big screen','An iPad or a laptop shows the questions.','goldie','#E0A12B']];
 const FRONT=[['icon','#F4560F','quiz','navy','Get the<br>icon','Do this first'],['games','#E3217B','party','lemmy','Find a<br>game','For however many you are'],['five','#1668EE','five','rosie','Today’s<br>five','And sending your score'],['each','#0E9A5F','','sky','A phone<br>each','Everybody plays at once']];
 const GAMES=[['five','#1668EE','#fff','live','Today’s five','The same five questions for everybody. Send your score to the chat.',1,99,'each'],['each','#0E9A5F','#fff','screen','A phone each','Everybody answers at once. Every phone needs the internet.',2,99,'each'],
- ['turns','#FFC20A','#2B2000','turns','Take turns','Pass the phone round. Get it right and you’re painted a coat.',2,6],['master','#E3217B','#fff','master','Quiz master','One of you reads the questions out. Everybody else answers.',2,8],['once','#F4560F','#fff','once','Everybody at once','Stand the screen where you can all see it.',2,8],['crew','#0FA99C','#fff','crew','One team','All of you together. Right answers fill the big pot.',1,8],['duel','#6A2CE0','#fff','duel','Two teams','A pot each. The first one filled to the brim wins.',2,8],
- ['act','#6A2CE0','#fff','act','Act it, hum it, say it','Charades and more. You get a minute.',2,8],['who','#FFC20A','#2B2000','who','Who am I?','Everybody knows but you. Ask twenty questions, yes or no.',2,8],['know','#1668EE','#fff','know','True Colours','Pick one in secret. Can everybody else guess which?',2,8],['off','#C2185B','#fff','off','Off Colour','You all know the word, except one of you. Find the bluffer.',3,8],['mix','#0FA99C','#fff','mix','Mix it','See a colour for three seconds, then mix it from memory.',2,8],['point','#F4560F','#fff','point','Point the brush','Who’d get lost in a hotel? On three, everybody points.',3,8]];
+ ['show','#D01F6E','#fff','show','Play the quiz','Say who’s in, and Jose hosts it. A few rounds, one screen, and he explains each one.',2,8],['turns','#FFC20A','#2B2000','turns','Take turns','Pass the phone round. Get it right and you’re painted a coat.',2,6],['master','#E3217B','#fff','master','Quiz master','One of you reads the questions out. Everybody else answers.',2,8],['once','#F4560F','#fff','once','Everybody at once','Stand the screen where you can all see it.',2,8],['crew','#0FA99C','#fff','crew','One team','All of you together. Right answers fill the big pot.',1,8],['duel','#6A2CE0','#fff','duel','Two teams','A pot each. The first one filled to the brim wins.',2,8],
+ ['head','#1668EE','#fff','head','On Your Head','Hold the phone on your forehead. Everybody gives you clues, or answers yes or no.',2,8],['act','#6A2CE0','#fff','act','Act it, hum it, say it','Charades and more. You get a minute.',2,8],['who','#FFC20A','#2B2000','who','Who am I?','Everybody knows but you. Ask twenty questions, yes or no.',2,8],['know','#1668EE','#fff','know','True Colours','Pick one in secret. Can everybody else guess which?',2,8],['off','#C2185B','#fff','off','Off Colour','You all know the word, except one of you. Find the bluffer.',3,8],['mix','#0FA99C','#fff','mix','Mix it','See a colour for three seconds, then mix it from memory.',2,8],['point','#F4560F','#fff','point','Point the brush','Who’d get lost in a hotel? On three, everybody points.',3,8]];
 const CROWD=['rosie','navy','lemmy','sky','olive','earl','vi','cherry'];
 
 /* ---- Jose shows you round: he stands on whatever you tap next. At Christmas he's the Feliz Navidog, and now and then he sings ---- */
@@ -113,7 +114,7 @@ function games(){ const p=lay('chap find',`${bar()}<div class="words" style="min
  const paint=()=>{ $('output',p).textContent=many; const C=$('.crowd',p); while(C.children.length>many) C.lastChild.remove(); while(C.children.length<many) C.insertAdjacentHTML('beforeend',`<img src="${PIECE(CROWD[C.children.length])}" alt="">`); $('.seg',p).classList.toggle('b',!share); $$('[data-s]',p).forEach(b=>b.setAttribute('aria-pressed',(b.dataset.s==='1')===share)); const G=$('.games',p);
   GAMES.forEach(g=>{ const e=$(`[data-g="${g[0]}"]`,p), right=(g[8]==='each')!==share, ok=right&&many>=g[6]&&many<=g[7]; e.classList.toggle('fit',ok); e.hidden=!right; $('small',e).textContent=ok?'':many<g[6]?`Needs ${g[6]} or more`:`Up to ${g[7]}`; }); };
  const tell=id=>{ sel=id; const g=GAMES.find(x=>x[0]===id), T=$('.tell',p); $$('.game',p).forEach(e=>e.classList.toggle('sel',e.dataset.g===id)); T.hidden=false; T.innerHTML=`<b>${g[4]}</b>${g[5]}${g[8]?'':' Works without internet.'}`; if(!calm) T.animate([{transform:'translateY(16px)',opacity:0},{transform:'none',opacity:1}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'}); };
- p.addEventListener('click',e=>{ const n=e.target.closest('[data-n]'), s=e.target.closest('[data-s]'), g=e.target.closest('[data-g]'); if(n){ many=Math.max(1,Math.min(8,many+ +n.dataset.n)); paint(); } if(s){ share=s.dataset.s==='1'; paint(); tell(share?'turns':'each'); } if(g) tell(g.dataset.g); }); paint(); setTimeout(()=>p.isConnected&&tell(share?'turns':'each'),calm?0:900); }
+ p.addEventListener('click',e=>{ const n=e.target.closest('[data-n]'), s=e.target.closest('[data-s]'), g=e.target.closest('[data-g]'); if(n){ many=Math.max(1,Math.min(8,many+ +n.dataset.n)); paint(); } if(s){ share=s.dataset.s==='1'; paint(); tell(share?'show':'each'); } if(g) tell(g.dataset.g); }); paint(); setTimeout(()=>p.isConnected&&tell(share?'show':'each'),calm?0:900); }
 
 app.addEventListener('click',e=>{ const g=e.target.closest('[data-go]'), h=e.target.closest('[data-home]'); const P=$$('.page').pop(); if(e.target.closest('.page')!==P) return; if(g) go(g.dataset.go); else if(h) go(P.back||'front'); });
 addEventListener('keydown',e=>{ const P=$$('.page').pop(); if(e.key==='ArrowRight') P.step?.(1); else if(e.key==='ArrowLeft') P.step?.(-1); else if(e.key==='Escape') go(P.back||'front'); });

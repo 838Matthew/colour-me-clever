@@ -12,6 +12,7 @@ const ink=k=>({id:'coat-'+k,c:INK[k][0],deep:INK[k][1],on:'#FFFFFF'});
 export const QUIZ=[
   ['show','#D01F6E','#FFFFFF','show','Pick your rounds','Music, places, puns, picture puzzles. You choose the evening.','2 to 8','One screen'],
   ['big','#1668EE','#FFFFFF','big','The Big Picture','The game’s on the TV, and every phone is a buzzer. Two teams or more.','2 to 8','A TV and phones'],
+  ['live','#0B9460','#FFFFFF','live','A phone each','Everybody plays at once, each on their own phone.','2 to 8','A phone each'],
   ['turns','#FFC20A','#2B2000','turns','Take turns','Pass the phone round. Get it right and you’re painted a coat.','2 to 6','One phone'],
   ['master','#E3217B','#FFFFFF','master','Quiz master','One of you reads the questions out. Everybody else answers.','2 to 8','One phone'],
   ['screen','#F4560F','#FFFFFF','once','Everybody at once','Stand the screen where you can all see it. Everybody answers.','2 to 8','One screen'],
@@ -19,6 +20,7 @@ export const QUIZ=[
   ['duel','#6A2CE0','#FFFFFF','duel','Two teams','A pot each. The first one filled to the brim wins.','2 to 8','One phone'],
 ];
 export const PLAYS=[
+  ['head','#C81E3A','#FFFFFF','head','On Your Head','The word’s on your forehead. Everybody else gives you clues.','2 or more','One phone'],
   ['scene','#C2185B','#FFFFFF','scene','Making a Scene','The cast overacts a famous story. Shout out what it is.','2 to 8','One phone'],
   ['film','#0A6CC4','#FFFFFF','film','Wooden Acting','The cast does the movies, badly. Name the film.','2 to 8','One phone'],
   ['acts','#0B7F62','#FFFFFF','acts','So to Speak','They act out a saying, far too literally. What is it?','2 to 8','One phone'],
@@ -47,10 +49,10 @@ export function makeFront(K){
     const step=()=>{ if(gone) return; actor=stage.add(order[parade%order.length],{x:0,z:0,y:2.9,fill:1}); if(hats) stage.hatOn(actor,parade,false); actor.air=true; actor.onLand=()=>{ actor.onLand=null; hush||Sound.play('land'); hush=true; setTimeout(()=>actor.wave(),240); }; };
     const next=()=>{ if(!actor||gone||document.hidden) return; const a=actor; parade++; a.leap(2.6,-.4,{t:.5,up:.8,then:()=>stage.remove(a)}); setTimeout(step,430); };
     stage.scene.add(logo.root); first?logo.drop():logo.settle();
-    const L=[ ['quiz',away?'back':saved?'play':'new','navy',away?`Back to<br>${away.say}`:saved?'Carry on<br>your game':'Play<br>the quiz',busy?'Right where you left it':yule.on?'With Christmas questions':'Take turns, or play in teams'],
+    const L=[ ['quiz',away?'back':saved?'play':'just','navy',away?`Back to<br>${away.say}`:saved?'Carry on<br>your game':'Play<br>the quiz',busy?'Right where you left it':'Say who’s in, and you’re off'],
       ['party','party','lemmy','Party<br>games',yule.on?'With Christmas cards':'Charades, guess who and more'], ['five','five','rosie','Today’s<br>five',day?`${day} questions`:'Same five for everybody'],
-      ...(live?[['live','live','sky','A phone<br>each','Everybody plays at once']]:[]) ], keep=canKeep()&&!busy;
-    const v=await screen(`home h${L.length}${keep?' keeps':''}`,`<div class="spot"></div><div class="layers"><img class="run first" src="img/run-top.webp" alt="" draggable="false">${L.map(([k,v,who,t,s],i)=>`<div class="layer" data-k="${k}" style="--k:${INK[k][0]};--d:${INK[k][1]};--n:${i};z-index:${9-i}"><i class="fill"></i><div class="clip"><img class="toy ${who}" src="img/h-${who}.webp" alt="" draggable="false"></div><button class="hit press" data-v="${v}"><span class="say"><b>${t}</b><small>${s}</small></span></button>${k==='quiz'?`<button class="chip glass press" data-v="${busy?'new':'just'}"><span>${busy?'New game':'Just play'}</span></button>`:''}${`<img class="run" src="img/run-${k}.webp" alt="" draggable="false">`}</div>`).join('')}${`<div class="layer slim" style="--k:${INK.keep[0]};--d:${INK.keep[1]};--n:${L.length};z-index:${9-L.length}"><i class="fill"></i><div class="pair">${keep?'<button class="press" data-keep>Keep it on your phone</button>':''}<button class="press" data-ease>${AA}Easier to see${keep?'':' and hear'}</button></div></div>`}</div>`,(el,done)=>{
+      ...(live?[['live','big','sky','Play on<br>the TV','Every phone is a buzzer']]:[]) ], keep=canKeep()&&!busy;
+    const v=await screen(`home h${L.length}${keep?' keeps':''}`,`<div class="spot"></div><div class="layers"><img class="run first" src="img/run-top.webp" alt="" draggable="false">${L.map(([k,v,who,t,s],i)=>`<div class="layer" data-k="${k}" style="--k:${INK[k][0]};--d:${INK[k][1]};--n:${i};z-index:${9-i}"><i class="fill"></i><div class="clip"><img class="toy ${who}" src="img/h-${who}.webp" alt="" draggable="false"></div><button class="hit press" data-v="${v}"><span class="say"><b>${t}</b><small>${s}</small></span></button>${k==='quiz'?`<button class="chip glass press" data-v="${busy?'just':'new'}"><span>${busy?'New game':'All the games'}</span></button>`:''}${`<img class="run" src="img/run-${k}.webp" alt="" draggable="false">`}</div>`).join('')}${`<div class="layer slim" style="--k:${INK.keep[0]};--d:${INK.keep[1]};--n:${L.length};z-index:${9-L.length}"><i class="fill"></i><div class="pair">${keep?'<button class="press" data-keep>Keep it on your phone</button>':''}<button class="press" data-ease>${AA}Easier to see${keep?'':' and hear'}</button></div></div>`}</div>`,(el,done)=>{
       let going=false; $$('[data-v]',el).forEach(b=>onTap(b,()=>{ if(going) return; going=true; const lay=b.closest('.layer'); flood(lay,()=>done(b.dataset.v)); })); const kb=$('[data-keep]',el); if(kb) onTap(kb,keepIt); onTap($('[data-ease]',el),async()=>{ if(!going&&await easier()==='show') done('show'); });
       const say=$('[data-k=five] small',el), tell=()=>{ const l=five.list(five.today()), n=l.filter(e=>!e.own).length; if(!el.isConnected||!n||l.some(e=>e.own)) return; say.textContent=n===1?'Somebody has played already':`${n} have played already`; }; tell(); family.sync(6e4).then(tell);
       const spot=$('.spot',el); onTap(spot,e=>{ const w=stage.world(e.clientX,e.clientY); if(actor&&Math.abs(w.x-actor.x)<.65&&w.y<2.4){ Sound.play('wood'); pick([()=>actor.spin(),()=>actor.happy(),()=>actor.cheer(),()=>actor.dance()])(); } else { const k=logo.hit(w); if(k>=0){ Sound.play('letter',k); logo.nudge(k); } } });
@@ -85,7 +87,7 @@ export function makeFront(K){
     if(!reduced){ p=start-1.9; v=0; near=-1; go(); } // dealt in from the side
     return {to,by:d=>to(goal+d),at:()=>clamp(Math.round(goal),0,n-1),end(){ ro.disconnect(); cancelAnimationFrame(raf); }};
   }
-  async function chooseGame(list=live?QUIZ:QUIZ.filter(q=>q[0]!=='big'),title='How shall we play?'){
+  async function chooseGame(list=live?QUIZ:QUIZ.filter(q=>q[0]!=='big'&&q[0]!=='live'),title='How shall we play?'){
     const from=Math.max(0,list.findIndex(l=>l[0]===store.get('chose.'+(list!==PLAYS?'quiz':'party'),''))); let F=null, keys=null; stage.clear();
     const bg=k=>{ const c=list[k][1]==='#FFC20A'?'#F07A00':list[k][1]; return {id:'card-'+k,c:mix(c,'#0B0420',.34),deep:mix(c,'#050110',.76),on:'#FFFFFF'}; };
     wash(bg(from),{quiet:true});

@@ -14,7 +14,7 @@ export function magnify(){
 magnify(); matchMedia('(orientation:landscape)').addEventListener('change',()=>setTimeout(magnify,60));
 
 /* ------------------------------------------------------------------ what's good to play without looking closely, and what isn't */
-const GOOD=new Set(['tea','tune','line','pun','close','master','turns','screen','crew','duel','show','act','who','point','know']), HARD=new Set(['scene','film','acts','saying','under','order','mix','odd','off']);
+const GOOD=new Set(['tea','tune','line','pun','close','master','turns','screen','crew','duel','show','act','who','head','point','know']), HARD=new Set(['scene','film','acts','saying','under','order','mix','odd','off']);
 export const suitsEars=k=>GOOD.has(k)||/^s\d+$/.test(k), needsEyes=k=>HARD.has(k);
 export const easeTag=k=>!ease.on?'':needsEyes(k)?'<b class="eyes no">Needs good eyesight</b>':suitsEars(k)?'<b class="eyes yes">Good to listen to</b>':'';
 

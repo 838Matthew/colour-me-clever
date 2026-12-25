@@ -4,9 +4,11 @@ import { countdown, clockFace } from './timer.js';
 import { Stage } from './stage.js';
 import { CAST, castById } from './cast.js';
 import { BANK } from './bank.js';
+import { SPECIAL } from './special.js';
 import { makeFront, QUIZ, PLAYS } from './front.js';
 import { Wheel } from './wheel.js';
 import { SUBJECTS, Subjects, ALL, WELLS, hue } from './subjects.js';
+import { Antics } from './antics.js';
 import { Voice } from './voice.js'; import { festive, cracker, makeYule, yuleSwitch } from './merry.js';
 import { Sound } from './sound.js';
 import { Five, DUE, score, inWords, pack, un64 } from './five.js';
@@ -31,7 +33,7 @@ const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const COAT=['Primer','Undercoat','Gloss']; // easy, medium, hard
 const nth=['first','second','third','fourth','fifth','sixth'];
 
-const ui=$('#ui'), sheetEl=$('#sheet'), stage=new Stage($('#stage'));
+const ui=$('#ui'), sheetEl=$('#sheet'), stage=new Stage($('#stage')); if(!reduced) { stage.antics=new Antics(stage); stage.antics.say=t=>Voice.chip(t); }
 window.stage=stage; const five=new Five(store), yule=makeYule(store);
 
 /* ------------------------------------------------------------------ colour */
@@ -59,13 +61,13 @@ document.addEventListener('visibilitychange',()=>document.hidden||awake());
 let screenEl=null, spotOpt={};
 const BACK=Symbol('back'), backBtn='<button class="round glass press back" data-back data-snd="swap" aria-label="Back"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 3.5L6 10l6.5 6.5"/></svg></button>';
 let onEach=null; const onScreen=f=>onEach=f; // the big screen tells the phones what's on it
-function screen(cls,html,setup,{spot={},back=false}={}){
+function screen(cls,html,setup,{spot={},back=false,say=[]}={}){
   awake(); return alive(new Promise(done=>{
     stage.dressSet(spot.set??null); stage.merry=festive(); stage.snowy=spot.set==='shop'||spot.set==='win'||/^home/.test(cls); if(!spot.fir) stage.noTree(); Voice.stop(); navi?.hide(); const old=screenEl; if(old){ old.classList.add('leave'); setTimeout(()=>old.remove(),190); }
     const el=document.createElement('section'); el.className='screen '+cls+(onEach&&!/\btv\b/.test(cls)?' tv':''); el.innerHTML=html; let over=false; if(back){ const top=$('.top',el); (top||el).insertAdjacentHTML('afterbegin',backBtn); if(!top) el.classList.add('backs'); } if(!/^home/.test(cls)) stepIn();
     const finish=v=>{ if(over) return; over=true; done(v); }; if(back) onTap($('[data-back]',el),()=>finish(BACK));
     const arrive=()=>{ if(el.classList.contains('leave')) return; screenEl=el; ui.append(el); [...el.children].forEach((c,i)=>{ if(!c.style.getPropertyValue('--i')) c.style.setProperty('--i',i); }); $$('.cascade>*',el).forEach((c,i)=>c.style.setProperty('--i',i+2)); $$('.press',el).forEach(b=>{ if(!$('.lit',b)) b.insertAdjacentHTML('afterbegin','<span class="lit"></span>'); });
-      spotOpt=spot; setup&&setup(el,finish); onEach?.(el,cls); Voice.meet(el,!!spot.arrange); refit(); };
+      spotOpt=spot; setup&&setup(el,finish); onEach?.(el,cls); Voice.meet(el,!!spot.arrange,say); refit(); };
     screenEl=el; old?setTimeout(arrive,150):arrive();
     el.finish=finish;
   }));
@@ -147,15 +149,21 @@ async function nameThem(id,players,back=false){
   let n=name,k=2; while(used.has(n)) n=name+' '+k++; const all=store.get('names',[]).filter(x=>x!==n); if(!CAST.some(c=>c.name.startsWith(n))) store.set('names',[n,...all].slice(0,12)); return n;
 }
 
-// the quick way in: tap a piece each, all on one screen, and play. A piece's own name does until somebody gives a better one
-async function whoIsIn(){
-  const gang=store.get('gang',[]).filter(p=>castById[p.id]).slice(0,8), on=new Map(gang.map(p=>[p.id,p])), order=shuffle(CAST.map(c=>c.id)); stage.clear(); stage.dressSet(null); wash('sky');
-  return screen('pick wide whoin',`<h1 class="big">Who’s playing?</h1><p class="lede" data-l></p><div class="grid pieces">${[...on.keys(),...order.filter(i=>!on.has(i))].map(id=>`<button class="face press" style="--fc:${castById[id].c}" data-id="${id}" aria-pressed="false" aria-label="${castById[id].name}">${img(id)}<em></em></button>`).join('')}</div><button class="go press" data-ok><span></span></button>`,(el,done)=>{
-    const ok=$('[data-ok]',el), show=()=>{ $$('.face',el).forEach(f=>{ const p=on.get(f.dataset.id); f.setAttribute('aria-pressed',!!p); $('em',f).textContent=p?p.name:''; }); const n=on.size; ok.disabled=n<2; $('span:last-child',ok).textContent=n<2?(n?'One more, at least':'Pick a piece each'):`Play, ${n} of us`; $('[data-l]',el).textContent=n>=8?'That’s a full house.':'Tap a piece each. Eight at most.'; };
-    $$('.face',el).forEach(f=>onTap(f,()=>{ const id=f.dataset.id; if(on.has(id)) on.delete(id); else if(on.size<8){ const used=[...on.values()].map(p=>p.name), nm=castById[id].name.split(' ')[0]; on.set(id,{id,name:used.includes(nm)?castById[id].name:nm}); Sound.note([0,4,7,12,14,16,19,24][on.size-1]||0); } else { f.classList.add('shudder'); setTimeout(()=>f.classList.remove('shudder'),450); } show(); }));
-    onTap(ok,()=>{ const P=[...on.values()]; store.set('gang',P); done(P.map(p=>({...p,coats:0,goal:3}))); }); show();
-  },{spot:{arrange(){}},back:true});
+// the way in to every game: tap a piece each, all on one screen, and play. A piece's own name does until somebody gives a better one
+async function whoIsIn(mode){
+  const min=TABLE[mode]?.min||(mode==='crew'?1:2), most=mostIn(mode), gang=store.get('gang',[]).filter(p=>castById[p.id]).slice(0,most), on=new Map(gang.map(p=>[p.id,p])), order=shuffle(CAST.map(c=>c.id)), first=[...on.keys(),...order.filter(i=>!on.has(i))], known=p=>p.name&&!castById[p.id].name.startsWith(p.name);
+  for(;;){ stage.clear(); stage.dressSet(null); wash('sky');
+    const v=await screen('pick wide whoin',`<h1 class="big">Who’s playing?</h1><p class="lede" data-l></p><div class="grid pieces">${first.map(id=>`<button class="face press" style="--fc:${castById[id].c}" data-id="${id}" aria-pressed="false" aria-label="${castById[id].name}">${img(id)}<em></em></button>`).join('')}</div><div class="row"><button class="alt glass press" data-v="names"><span>Our names</span></button><button class="alt glass press" data-v="more"><span>More options</span></button></div><button class="go press" data-v="play"><span></span></button>`,(el,done)=>{
+      const ok=$('[data-v=play]',el), show=()=>{ $$('.face',el).forEach(f=>{ const p=on.get(f.dataset.id); f.setAttribute('aria-pressed',!!p); $('em',f).textContent=p?p.name:''; }); const n=on.size, left=min-n; $$('[data-v]',el).forEach(b=>b.disabled=n<min); $('span:last-child',ok).textContent=left>0?(!n?'Tap a piece each':left===1?'One more, at least':'Two more, at least'):n===1?'Play':`Play, ${n} of us`; $('[data-l]',el).textContent=n>=most?'That’s a full house.':`Tap a piece each, ${most} at most. Tap again to take one out.`; };
+      $$('.face',el).forEach(f=>onTap(f,()=>{ const id=f.dataset.id; if(on.has(id)) on.delete(id); else if(on.size<most){ const used=[...on.values()].map(p=>p.name), nm=castById[id].name.split(' ')[0]; on.set(id,{id,name:used.includes(nm)?castById[id].name:nm}); Sound.note([0,4,7,12,14,16,19,24][on.size-1]||0); } else { f.classList.add('shudder'); setTimeout(()=>f.classList.remove('shudder'),450); } show(); }));
+      $$('[data-v]',el).forEach(b=>onTap(b,()=>done(b.dataset.v))); show();
+    },{spot:{arrange(){}},back:true}); if(v===BACK) return BACK;
+    if(v==='names'){ for(const p of on.values()){ if(known(p)&&[...on.values()].some(x=>!known(x))) continue; const n=await nameThem(p.id,[...on.values()].filter(x=>x!==p),true); if(n===BACK) break; p.name=n; } store.set('gang',[...on.values()]); continue; }
+    const P=[...on.values()]; store.set('gang',P); return {players:P,more:v==='more'}; }
 }
+// how long a game is, and what everybody starts with
+const lengths=mode=>{ const own=TABLE[mode], party=mode!=='turns', pots=mode==='crew'||mode==='duel', [S,L]=own?[own.S,own.L]:pots?[8,14]:party?[5,10]:[3,6]; return {S,L,key:own?'len.'+mode:pots?'lent':party?'lenp':'len',names:own?[own.s,own.l]:pots?[['Small pot',`${S} measures`],['Big pot',`${L} measures`]]:[['Quick game',`${S} coats to win`],['Long game',`${L} coats to win`]]}; };
+const seated=(mode,players,len=store.get(lengths(mode).key,lengths(mode).S))=>players.map(p=>({id:p.id,name:p.name,head:p.head,coats:TABLE[mode]?0:headFor(p,len),goal:len,...(mode!=='turns'?{}:{treats:len===3?2:3,swaps:1,seen:[]})}));
 
 // one more person: a piece, then a name. Back from the name is the pieces again, and back from the pieces is BACK
 async function addOne(players,title,live=null,start=null){ for(;;){ const c=await choosePiece(players,title,live,start,true); if(c===BACK) return BACK; const name=await nameThem(c.id,live?live.who():players,true); if(name!==BACK) return {...c,name}; start=c.id; if(live?.free) await live.free(); } }
@@ -171,18 +179,20 @@ const winsSheet=()=>sheet(`<h2>Wins so far</h2><ol class="wins">${wins.all().sli
 // everyone together: one row if there's width for it, two shelves if there isn't. Whichever makes them bigger
 const roll=(players,extra=()=>'')=>`<div class="names">${players.map(p=>`<div><b>${esc(p.name)}</b>${extra(p)}</div>`).join('')}</div>`;
 // p.hop = they've just been picked and are still standing there: they leap to their place, and the others hop in round them
-function lineUp(players,{fills,under:low=30,set,keep}={}){
-  const n=players.length, fresh=players.filter(p=>p.hop).pop();
+function lineUp(players,{fills,under:low=30,set,keep,host}={}){
+  const n=players.length, hw=host?1.62:0, D=hw/2, // José sits at the end of the row, when he's asking the question
+    fresh=players.filter(p=>p.hop).pop();
   if(keep){ stage.actors.filter(a=>!players.some(p=>p.actor===a)).forEach(a=>stage.remove(a)); players.forEach((p,i)=>{ if(!stage.actors.includes(p.actor)){ p.actor=stage.add(p.id,{tone:p.tone,fill:fills[i]}); p.actor.root.visible=false; } }); if(fresh) fresh.actor.coat(fills[players.indexOf(fresh)]); } // people come and go; whoever is already here just shuffles along
   else { const were=Object.fromEntries(stage.actors.map(a=>[a.id,[a.x,a.floor]])), stay=players.every(p=>were[p.id])&&stage.actors.length===players.length, plank=stay&&stage.plankW, py=plank&&stage.plank.position.y+.068; stage.clear(); if(plank) stage.board(plank,py); // the same people stay where they were; anyone new waits in the wings
   players.forEach((p,i)=>{ const a=p.actor=stage.add(p.id,{tone:p.tone,fill:fills?fills[i]:p.coats/p.goal}); if(stay){ a.x=were[p.id][0]; a.floor=a.y=were[p.id][1]; } else a.root.visible=false; }); }
   if(festive()) players.forEach((p,i)=>stage.hatOn(p.actor,i,!keep||p===fresh));
   return {set,fir:set==='shop',arrange(r,now){
-    if(r.height<60) return; const under=low+(innerWidth>=760&&low>40?12:0), W=r.width+(innerWidth>=760?-30:14), H=r.height, plan=rows=>{ const m=Math.ceil(n/rows), gap=m<=3?1.36:m===4?1.24:1.13; return {rows,m,gap,u:Math.min((H-rows*under)/(2.62*rows-.08),W/(gap*(m-1)+1.5),230)}; };
+    if(r.height<60) return; const under=low+(innerWidth>=760&&low>40?12:0), W=r.width+(innerWidth>=760?-30:14), H=r.height, plan=rows=>{ const m=Math.ceil(n/rows), gap=m<=3?1.36:m===4?1.24:1.13; return {rows,m,gap,u:Math.min((H-rows*under)/(2.62*rows-.08),W/(gap*(m-1)+1.5+hw),230)}; };
     const one=plan(1), two=n>3?plan(2):one, P=two.u>one.u*1.12?two:one, lift=2.54+under/P.u, back=P.rows===2?Math.floor(n/2):0, foot=r.bottom-under-(P.rows===1?Math.max(0,(H-under-2.62*P.u)*.30):0), tags=$$('.names>div',screenEl);
     stage.board(back?+(P.gap*(P.m-1)+1.75).toFixed(2):0,lift);
-    players.forEach((p,i)=>{ const up=i<back, k=up?i:i-back, m=up?back:n-back, x=(k-(m-1)/2)*P.gap, y=up?lift:0, a=p.actor, here=a.root.visible; a.root.visible=true; if(p===fresh&&p.hop){ p.hop=0; a.rest(); a.floor=y; Sound.play('leap'); a.leap(x,0,{t:.62,up:1.15,to:y,then:()=>{ Sound.play('land'); a.happy(); }}); } else if(keep&&!here&&fresh&&fresh!==p){ const s=x<0||x===0&&i%2?-1:1; a.x=s*(W/2/P.u+1.1)+x*.5; a.floor=a.y=y; a.leap(x,0,{t:.5+Math.abs(x)*.04,up:.55,to:y,then:()=>a.idle('happy')}); } else if(keep&&!here){ a.x=x; a.floor=y; a.y=y+3.2; a.air=true; } else if(keep){ if(Math.abs((a.path?a.path.x1:a.x)-x)>.01||a.floor!==y){ a.floor=y; a.leap(x,0,{t:.42,up:.35,to:y,arms:1.2,then:()=>a.idle('happy')}); } } else { a.x=x; if(!a.air||a.floor!==y){ a.floor=y; a.y=y; } } const t=tags[i]; if(t){ t.style.left=r.left+r.width/2+x*P.u+'px'; t.style.top=foot-y*P.u+(up?.13*P.u+3:9)+'px'; t.style.width=P.gap*P.u-6+'px'; const b=t.querySelector('b'); if(b){ b.style.fontSize=''; let s=parseFloat(getComputedStyle(b).fontSize); while(b.scrollWidth>b.clientWidth+1&&s>12){ s-=1; b.style.fontSize=s+'px'; } } } });
-    stage.frame({u:P.u,foot,cx:r.left+r.width/2,x:0,now});
+    players.forEach((p,i)=>{ const up=i<back, k=up?i:i-back, m=up?back:n-back, x=(k-(m-1)/2)*P.gap, y=up?lift:0, a=p.actor, here=a.root.visible; a.root.visible=true; if(p===fresh&&p.hop){ p.hop=0; a.rest(); a.floor=y; Sound.play('leap'); a.leap(x,0,{t:.62,up:1.15,to:y,then:()=>{ Sound.play('land'); a.happy(); }}); } else if(keep&&!here&&fresh&&fresh!==p){ const s=x<0||x===0&&i%2?-1:1; a.x=s*(W/2/P.u+1.1)+x*.5; a.floor=a.y=y; a.leap(x,0,{t:.5+Math.abs(x)*.04,up:.55,to:y,then:()=>a.idle('happy')}); } else if(keep&&!here){ a.x=x; a.floor=y; a.y=y+3.2; a.air=true; } else if(keep){ if(Math.abs((a.path?a.path.x1:a.x)-x)>.01||a.floor!==y){ a.floor=y; a.leap(x,0,{t:.42,up:.35,to:y,arms:1.2,then:()=>a.idle('happy')}); } } else { a.x=x; if(!a.air||a.floor!==y){ a.floor=y; a.y=y; } } const t=tags[i]; if(t){ t.style.left=r.left+r.width/2+(x+D)*P.u+'px'; t.style.top=foot-y*P.u+(up?.13*P.u+3:9)+'px'; t.style.width=P.gap*P.u-6+'px'; const b=t.querySelector('b'); if(b){ b.style.fontSize=''; let s=parseFloat(getComputedStyle(b).fontSize); while(b.scrollWidth>b.clientWidth+1&&s>12){ s-=1; b.style.fontSize=s+'px'; } } } });
+    if(host) hostAt(-(P.m-1)/2*P.gap-.75-D+.04);
+    stage.frame({u:P.u,foot,cx:r.left+r.width/2,x:-D,now});
     if(set==='shop'){ const half=(P.m-1)/2*P.gap+.95, edge=r.right>innerWidth*.8?innerWidth:r.right, side=innerWidth>innerHeight&&edge-(r.left+r.width/2+(half+.95)*P.u)>8; let past=0; if(side){ const h=$('h1',screenEl), c=r.left+r.width/2, g=document.createRange(); if(h){ g.selectNodeContents(h); past=Math.min((innerWidth-16-c)/P.u-.95,(g.getBoundingClientRect().right-c)/P.u+1.05); } } /* clear of the end of the heading */ stage.tree({cols:players.map(p=>(p.tone||castById[p.id]).c),...(side?{x:Math.max(half+.22,past),z:-1.6,top:16,max:1.1,over:0}:{x:0,z:-1.7,top:Math.max(r.top+10,innerHeight>innerWidth?innerHeight*.2:0),over:P.rows===2?lift+2.5:2.6})}); } } }; }
 
 // the ways to play
@@ -198,8 +208,8 @@ async function chooseSubjects(){
     $$('.kind',el).forEach(b=>onTap(b,()=>{ const c=+b.dataset.c; on.has(c)?on.delete(c):on.add(c); mark(); })); onTap(all,()=>{ if(on.size===ALL.length) on.clear(); else ALL.forEach(c=>on.add(c)); mark(); }); onTap(go,()=>close(1)); mark(); });
   if(ok&&on.size){ subs.set([...on]); if(wheel&&!wheel.root.parent) wheel.load(subs.six()); } }
 const mostIn=mode=>TABLE[mode]?.max||(mode==='turns'?6:8);
-async function gather(mode,players=[],same=false){
-  const own=TABLE[mode]; let here=players.length>0; const keepUp=()=>{ store.set('setup',{mode,players:players.map(p=>({id:p.id,name:p.name,head:p.head,coats:0,goal:len}))}); store.set('on',Date.now()); }, party=mode!=='turns', pots=mode==='crew'||mode==='duel', min=own?own.min:mode==='crew'?1:2, max=mostIn(mode), [S,L]=own?[own.S,own.L]:pots?[8,14]:party?[5,10]:[3,6], key=own?'len.'+mode:pots?'lent':party?'lenp':'len', [quick,long]=own?[own.s,own.l]:pots?[['Small pot',`${S} measures`],['Big pot',`${L} measures`]]:[['Quick game',`${S} coats to win`],['Long game',`${L} coats to win`]]; let len=store.get(key,S), start=null;
+async function gather(mode,players=[]){ let same=false;
+  const own=TABLE[mode]; let here=players.length>0; const keepUp=()=>{ store.set('setup',{mode,players:players.map(p=>({id:p.id,name:p.name,head:p.head,coats:0,goal:len}))}); store.set('on',Date.now()); }, party=mode!=='turns', pots=mode==='crew'||mode==='duel', min=own?own.min:mode==='crew'?1:2, max=mostIn(mode), {S,L,key,names:[quick,long]}=lengths(mode); let len=store.get(key,S), start=null;
   while(true){
     let id=players.length&&players[players.length-1].id, fresh=null; if(!here){ const c=await addOne(players,undefined,null,start); start=null;
       if(c===BACK){ if(players.length>=min){ here=true; continue; } if(!players.length) return BACK; start=players.pop().id; continue; }
@@ -224,7 +234,7 @@ async function gather(mode,players=[],same=false){
       if(step<0){ here=true; continue; } return Crew.fresh(mode,len,[{players:T[0],tone:A},{players:T[1],tone:B}]); }
     break;
   }
-  return players.map(p=>({id:p.id,name:p.name,head:p.head,coats:own?0:headFor(p,len),goal:len,...(party?{}:{treats:len===3?2:3,swaps:1,seen:[]})}));
+  return seated(mode,players,len);
 }
 
 /* ------------------------------------------------------------------ questions: a bag you draw from, and nothing comes back until the bag is empty */
@@ -236,7 +246,8 @@ const Bag={ used:new Set(store.get('used',[])),
   last:1, beaten:false,
   next(far=0,kind=1){ const r=Math.random(); if(kind===2) return this.beaten&&this.last>2||this.last>3?2:r<.35?2:r<.85?3:4; return !this.beaten&&this.last<2&&r<[.12,.34][kind]+far*.2?2:1; },
   draw(c,l){ let xm=yule.on&&Math.random()<.5, from=this.fresh(c,xm); if(yule.on&&!from.some(q=>q.l===l)) from=this.fresh(c,!xm); if(!from.length){ from=this.pool(c,false); from.forEach(q=>this.used.delete(q.id)); }
-    const best=Math.min(...from.map(q=>Math.abs(q.l-l)*2+(q.l>l?1:0))), q=pick(from.filter(q=>Math.abs(q.l-l)*2+(q.l>l?1:0)===best)); this.used.add(q.id); store.set('used',[...this.used]); this.last=q.l; this.beaten=false; return q; },
+    const best=Math.min(...from.map(q=>Math.abs(q.l-l)*2+(q.l>l?1:0))), near=from.filter(q=>Math.abs(q.l-l)*2+(q.l>l?1:0)===best), told=Voice.on?near.filter(q=>Voice.knows(q.id)):[], q=pick(told.length>2?told:near); this.used.add(q.id); // one that José has recorded, for as long as there's a choice
+    store.set('used',[...this.used]); this.last=q.l; this.beaten=false; return q; },
   has(c,l){ return this.fresh(c).some(q=>q.l===l)||yule.on&&this.fresh(c,false).some(q=>q.l===l); } };
 const subs=new Subjects(store);
 
@@ -265,10 +276,16 @@ let wheel;
 async function subject(p,G){
   const all=c=>G.players.reduce((n,x)=>n+x.seen.filter(y=>y===c).length,0), fits=wheel&&wheel.six.every(c=>subs.on.includes(c)), six=fits?wheel.six:subs.six(all); wheel=wheel||new Wheel(stage,six); wheel.load(six);
   const seen=G.lastCats, count=c=>p.seen.filter(x=>x===c).length, here=[...new Set(six)], order=shuffle(here.length>1?here.filter(c=>c!==seen[0]):here).sort((a,b)=>(count(a)-count(b))||(seen.indexOf(b)-seen.indexOf(a))), c=Know.lean(p,order.slice(0,p.head?4:3)), at=pick(six.map((x,i)=>x===c?i:-1).filter(i=>i>=0));
+  await spun(p,at,c,tallyOf(G.players,p)); p.seen.push(c); G.lastCats=[c,...seen].slice(0,4); setTimeout(()=>wheel.root.parent||wheel.load(subs.six(all)),2600); return c;
+}
+// any six subjects and nothing but luck: where it stops is where it stops
+async function luckySpin(p,tag){ const six=subs.six(), at=Math.floor(Math.random()*6); wheel=wheel||new Wheel(stage,six); wheel.load(six); await spun(p,at,six[at],`<span class="tag">${esc(tag)}</span>`); return six[at]; }
+// the wheel comes down, goes round and stops at the well `at`, which holds subject c
+async function spun(p,at,c,top){
   wheel.set(castById[p.id]); p.actor.think();
-  await screen('subject spinner',`<div class="top">${tallyOf(G.players,p)}${pauseBtn}</div><div class="spot"></div><div class="callout"><h1 class="big">${esc(p.name)}, give it a spin</h1></div><button class="go press" data-spin><span>Spin the wheel</span></button>`,(el,done)=>{
+  await screen('subject spinner',`<div class="top">${top}${pauseBtn}</div><div class="spot"></div><div class="callout"><h1 class="big">${esc(p.name)}, give it a spin</h1></div><button class="go press" data-spin><span>Spin the wheel</span></button>`,(el,done)=>{
     const spot=$('.spot',el), go=$('[data-spin]',el), call=$('.callout',el); let off=false, down=null;
-    const set=(v,wind)=>{ if(off) return; off=true; go.classList.add('used'); call.classList.add('hush'); p.actor.feel('wow').set({headX:-.16}); wheel.spin(at,v,{wind:wind&&!reduced,quick:reduced}); if(!reduced) setTimeout(()=>p.actor.jump(2.2),wind?330:0); Sound.play('leap'); };
+    const set=(v,wind)=>{ if(off) return; off=true; go.classList.add('used'); call.classList.add('hush'); p.actor.feel('wow').set({headX:-.16}); wheel.spin(at,v,{wind:wind&&!reduced,quick:reduced}); if(!reduced) setTimeout(()=>p.actor.jump(2.2),wind?330:0); Sound.play('leap'); Voice.chip('wheel'); };
     wheel.onpeg=k=>Sound.play('peg',k);
     wheel.onland=async()=>{ wheel.crown(at); Sound.play('chosen'); p.actor.set({headX:0}); p.actor.cheer(); call.classList.remove('hush'); call.innerHTML=`<h1 class="huge landed" data-fit>${SUBJECTS[c]}</h1>`; fit($('h1',call),26); const q=stage.world(wheel.at.x,wheel.at.y-wheel.at.R*.6,-.3); stage.burst(q.x,q.y,[hue(c),'#FFFFFF'],26); await wait(1250); wheel.out(); Sound.play('leap'); await wait(260); done(); };
     onTap(go,()=>{ off?wheel.hurry():set(-(12.5+Math.random()*3.5),true); });
@@ -277,7 +294,7 @@ async function subject(p,G){
     const up=e=>{ if(e.pointerId!==down) return; down=null; const v=wheel.letGo(e.timeStamp); if(wheel.pull<.05||Math.abs(v)>1.1) set(Math.abs(v)>1.1?v:-(12+Math.random()*3),Math.abs(v)<=1.1); }; spot.addEventListener('pointerup',up); spot.addEventListener('pointercancel',up);
     stage.onframe=dt=>wheel.update(dt);
   },{spot:{set:'paint',arrange(r,now){ const side=innerWidth>=760&&innerWidth>innerHeight, w=side?r.width:innerWidth, h=r.height, R=Math.min((w-(side?40:24))/2.05,(h-4)/2.68,360), y=r.top+Math.max(0,(h-4-R*2.68)*.4)+R*1.345, x=side?r.left+r.width/2:innerWidth/2; wheel.at={x,y,R}; stage.frame({u:R*.90/2.6,foot:y+R*1.31,cx:x,now}); }}});
-  stage.onframe=null; wheel.gone(); p.seen.push(c); G.lastCats=[c,...seen].slice(0,4); setTimeout(()=>wheel.root.parent||wheel.load(subs.six(all)),2600); return c;
+  stage.onframe=null; wheel.gone();
 }
 
 const topOf=(q,G,p)=>`<div class="top">${G.five?`<span class="tag what"><img src="img/s-${q.c}.webp" alt="${SUBJECTS[q.c]}">${marksOf(G.five.marks)}</span>`:G.tally?G.tally():tallyOf(G.players,p)}${pauseBtn}</div>`;
@@ -310,6 +327,8 @@ async function joseHelps(el,opts){
 }
 
 // sometimes Jose has been in the paint, and runs straight across the front of everyone
+// José the quiz master: his hat, his bow tie, his microphone, and a mouth that moves with his voice
+function hostAt(x,k=1.5){ let j=stage.jose; if(!j?.on||!j.voice){ j=stage.puppy(); j.host(); j.voice=Voice.mouth; j.script=[]; j.walk=null; j.y=0; j.vy=0; j.note.visible=false; j.root.scale.setScalar(k); j.set({sit:1,yaw:.30,tongue:0,lean:0}); j.j.sit.x=1; j.j.yaw.x=.30; j.wag=1.6; } j.x=x; j.z=.35; return j; }
 function joseDash(col,z=1.15,dir=Math.random()<.5?1:-1){ const j=stage.puppy(), e=epoch, far=innerWidth/stage.f.u.t/2+.7; j.note.visible=false; j.y=0; j.x=-dir*far; j.z=z; j.wear(col); j.set({sit:0,yaw:dir*1.4,tongue:1}); stage.track(j,col); Sound.play('paws');
   j.goTo(dir*far*.1,z,3.1,()=>{ if(e!==epoch) return; Sound.play('bark'); j.bark(); setTimeout(()=>{ if(!j.on||e!==epoch) return; Sound.play('paws'); j.goTo(dir*far,z,3.6,()=>{ stage.track(null); stage.noPuppy(); }); },520); }); }
 
@@ -385,7 +404,7 @@ async function finale(G,{say='Clever from head to toe. The crown is yours.',agai
   if(joint) rows.forEach((r,k)=>r.forEach((p,i)=>{ p.actor=stage.add(p.id,{x:(i-(r.length-1)/2)*1.22+(rows[1]?.length===rows[0].length?(k%2?.31:-.31):0),z:.5-k*1.15,tone:p.tone,fill:p.coats/p.goal||(W.includes(p)?1:0)}); }));
   const a=joint?w.actor:w.actor=stage.add(w.id,{x:0,z:.5,tone:w.tone,fill:1}); if(!joint) others.forEach((p,i)=>{ const s=i%2?1:-1, k=Math.floor(i/2)+1; p.actor=stage.add(p.id,{x:s*(k===1?1.22:k===2?.66:1.72),z:k===2?-1.5:-.5-.6*(k-1),tone:p.tone,fill:p.coats/p.goal}); p.actor.face=-s*.25; });
   wins.add(W,G.players); if(festive()) G.players.forEach((p,i)=>stage.hatOn(p.actor,i,false)); const T3=wins.all(), tops=n=>`Wins so far: ${T3.slice(0,n).map(w=>`${esc(w.n)}&nbsp;${w.k}`).join(', ')}`, sofar=T3.length&&T3.reduce((n,w)=>n+w.k,0)>1&&!G.players.some(p=>p.tone);
-  after(400,()=>{ W.forEach(p=>p.actor.spin(3)); Sound.play('win'); }); W.forEach((p,i)=>after(1300+i*170,()=>{ stage.crownOn(p.actor); Sound.play('crown'); })); after(1650,()=>stage.burst(0,1.4,cols,80)); after(2700,()=>W.forEach(p=>p.actor.dance())); others.forEach((p,i)=>after(1500+i*120,()=>p.actor.clap(12)));
+  after(400,()=>{ W.forEach(p=>p.actor.spin(3)); Sound.play('win'); }); after(1900,()=>Voice.chip('win')); W.forEach((p,i)=>after(1300+i*170,()=>{ stage.crownOn(p.actor); Sound.play('crown'); })); after(1650,()=>stage.burst(0,1.4,cols,80)); after(2700,()=>W.forEach(p=>p.actor.dance())); others.forEach((p,i)=>after(1500+i*120,()=>p.actor.clap(12)));
   if(!joint&&Math.random()<.6){ const j=stage.puppy(), jx=others.length===1?1.12:-.72; j.wear((w.tone||castById[w.id]).c); j.x=-4; j.z=1.2; after(1200,()=>j.goTo(3.4,1.2,2.6,()=>j.goTo(jx,1.25,2.2,()=>{ j.sit(jx>0?-.3:.3); j.please(); Sound.play('bark'); }))); }
   return screen('win',`${joint?`<h1 class="big">${W.length===G.players.length&&W.length>2?'All of you':esc(list(W.map(p=>p.name)))}</h1>`:`<h1 class="huge" data-fit>${esc(w.name)}</h1>`}<p class="lede">${esc(say)}${note?' '+esc(note):''}</p>${sofar?`<button class="chip glass press sofar"><span>${tops(3)}</span></button>`:''}<div class="spot"></div>${Know.people.length>1&&!G.five?'<button class="chip glass press knows"><span>What we’re good at</span></button>':''}${again?'<button class="go press" data-v="again"><span>Play again</span></button>':''}${endRow()}`,(el,done)=>{ wireEnd(el,cols,{tone:w.tone||castById[w.id],names:W.length===G.players.length&&W.length>2?'All of us':list(W.map(p=>p.name)),scores:[...G.players].sort((a,b)=>b.coats-a.coats).slice(0,5).map(p=>`${p.name} ${p.coats}`).join(', ')}); { const t=$('.sofar',el), k=$('.knows',el); if(k) onTap(k,knowSheet); if(t){ onTap(t,winsSheet); for(let n=3;n>1&&t.scrollWidth>t.clientWidth+1;) $('span:last-child',t).innerHTML=tops(--n); } } joint||fit($('[data-fit]',el)); $$('[data-v]',el).forEach(b=>onTap(b,()=>done(b.dataset.v))); onTap($('.spot',el),()=>{ stage.burst((Math.random()-.5)*1.5,1.2,cols,30); Sound.play('splash'); }); },{spot:joint?{tall:2.95,wide:Math.max(2.9,broad+1.7),x:0,set:'win',fir:{cols}}:{tall:2.95,wide:others.length>1?3.5:2.9,x:others.length===1?-.56:0,set:'win',fir:{cols}}});
 }
@@ -488,20 +507,20 @@ class Party{
     store.del('game'); return finale(this);
   }
   read(q,order,who){
-    const master=this.mode==='master', say=this.tied?`Just ${list(who.map(p=>p.name))}. First to get one on their own wins.`:this.n?'':master?'Read it out. Everyone holds up one to four fingers.':'Pick a number, then hold up that many fingers on my count.', spot=lineUp(who,{under:8,set:q.c}); who.forEach((p,i)=>setTimeout(()=>p.actor.think(),i*90));
+    const master=this.mode==='master', say=this.tied?`Just ${list(who.map(p=>p.name))}. First to get one on their own wins.`:this.n?'':master?'Read it out. Everyone holds up one to four fingers.':'Pick a number, then hold up that many fingers on my count.', spot=lineUp(who,{under:8,set:q.c,host:!master}); who.forEach((p,i)=>setTimeout(()=>p.actor.think(),i*90));
     return screen('ask party',`<div class="top">${tallyOf(this.players)}${pauseBtn}</div>${clocks()?clockFace:''}<div class="spot"></div>${say?`<p class="lede soft">${esc(say)}</p>`:''}<h1 class="q">${esc(q.q)}</h1><div class="answers cascade">${order.map((o,i)=>`<div class="ans glass ${master&&o.ok?'key':''}"><b>${i+1}</b><span>${esc(o.t)}</span>${tk}</div>`).join('')}</div>
       <div class="tools"><div class="row ask-row"><button class="alt glass press" data-swap><span>Swap it</span></button><button class="go press" data-up><span>Fingers up</span></button></div><button class="go press lockin" data-show><span>Show the answer</span></button></div><div class="count" aria-live="assertive" hidden></div>`,(el,done)=>{ sizeQ(el); let busy=false;
         let T=null; onTap($('[data-swap]',el),()=>{ if(!busy){ T?.stop(); Sound.play('swap'); done('swap'); } });
-        const up=async()=>{ if(busy) return; busy=true; T?.stop(); const c=$('.count',el); $('.row',el).style.visibility='hidden'; stage.dim(.35); for(const [i,t] of ['3','2','1'].entries()){ c.hidden=false; c.innerHTML=`<b>${t}</b>`; Sound.note(-12+i*2,.6); haptic(); who.forEach(p=>p.actor.jump(2.2)); await wait(reduced?500:720); } c.innerHTML='<b class="up">Fingers up!</b>'; Sound.play('chosen'); who.forEach(p=>p.actor.cheer()); await wait(1500); c.hidden=true; stage.dim(0); if(master) done('ok'); else { $('.row',el).hidden=true; $('.tools',el).classList.add('ready'); } }; onTap($('[data-up]',el),up); if(clocks()) T=countdown(el,(this.n?25:32)+(Voice.on?12:0),up,{until:3});
+        const up=async()=>{ if(busy) return; busy=true; T?.stop(); const c=$('.count',el); $('.row',el).style.visibility='hidden'; stage.dim(.35); for(const [i,t] of ['3','2','1'].entries()){ c.hidden=false; c.innerHTML=`<b>${t}</b>`; Voice.chip(['Three!','Two!','One!'][i]); Sound.note(-12+i*2,.6); haptic(); who.forEach(p=>p.actor.jump(2.2)); await wait(reduced?500:720); } c.innerHTML='<b class="up">Fingers up!</b>'; Voice.chip('up'); Sound.play('chosen'); who.forEach(p=>p.actor.cheer()); await wait(1500); c.hidden=true; stage.dim(0); if(master) done('ok'); else { $('.row',el).hidden=true; $('.tools',el).classList.add('ready'); } }; onTap($('[data-up]',el),up); if(clocks()) T=countdown(el,this.n?25:32,up,{until:3});
         onTap($('[data-show]',el),async()=>{ $('.tools',el).style.visibility='hidden'; $$('.ans',el)[order.findIndex(o=>o.ok)].classList.add('right'); Sound.play('right'); await wait(1700); done('ok'); });
       },{spot});
   }
   mark(q,order,who){
-    const n=order.findIndex(o=>o.ok)+1, on=new Set(), spot=lineUp(who,{under:8,set:q.c});
+    const n=order.findIndex(o=>o.ok)+1, on=new Set(), spot=lineUp(who,{under:8,set:q.c,host:this.mode!=='master'});
     return screen('tale marking',`<div class="top"><span class="tag">The answer is number ${n}</span>${pauseBtn}</div><div class="spot"></div><h1 class="big" data-a>${esc(q.o[0])}</h1><div class="story glass">${q.s?`<p class="lede">${esc(q.s)}</p>`:''}${q.src?`<p class="src">Checked against ${esc(q.src)}.</p>`:''}${q.id?votes():''}</div><h2>Who held up ${n}?</h2><div class="crowd n${who.length}">${who.map(p=>`<button class="press" data-p="${p.id}" aria-pressed="false"><span class="face" style="--fc:${castById[p.id].c}">${img(p.id)}</span><em>${esc(p.name)}</em></button>`).join('')}</div><button class="go press" data-ok><span>Nobody did</span></button>`,(el,done)=>{ voteOn(el,q); $$('.crowd em',el).forEach(t=>{ let k=parseFloat(getComputedStyle(t).fontSize); while(t.scrollWidth>t.clientWidth&&k>11.5){ k-=.5; t.style.fontSize=k+'px'; } });
       if(spills(el)||$('.spot',el).clientHeight<120){ el.classList.add('tight'); stage.clear(); stage.dressSet(null); if(spills(el)) el.classList.add('tighter'); } const lab=$('[data-ok] span:last-child',el); $$('[data-p]',el).forEach(b=>onTap(b,()=>{ const id=b.dataset.p, p=who.find(x=>x.id===id); on.has(id)?on.delete(id):on.add(id); b.setAttribute('aria-pressed',on.has(id)); on.has(id)?p.actor.happy():p.actor.idle(); on.has(id)&&Sound.note([0,4,7,12,14,16,19,24][on.size-1]||0); lab.textContent=!on.size?'Nobody did':on.size===who.length?'Everyone did':on.size===1?`Only ${p&&who.find(x=>on.has(x.id)).name}`:`These ${['','','two','three','four','five','six','seven'][on.size]}`; }));
       onTap($('[data-ok]',el),()=>done(who.filter(p=>on.has(p.id))));
-    },{spot});
+    },{spot,say:[Voice.any('answer')]});
   }
   async paint(who,right,solo){
     const P=this.players, spot=lineUp(P,{fills:P.map(p=>(right.includes(p)&&p.was!=null?p.was:p.coats)/p.goal),under:64,set:'shop'}), e=epoch, w=P.find(p=>p.id===this.winner), tied=this.tied&&P.filter(p=>this.tied.includes(p.id)); if(this.leader()) wash(this.leader().id);
@@ -525,10 +544,10 @@ async function navidog(){ if(!festive()||reduced||document.hidden||navi?.pop||Da
   navi.peek(side,{y:H*.60+S*.66,S,on:c.on,after:()=>c.end()}); }
 const panel=makeEase({$$,onTap,sheet}), easier=()=>{ navi?.hide(); return panel(); };
 const {home,chooseGame}=makeFront({easier,BACK,navidog,$,$$,esc,shuffle,pick,store,stage,Sound,screen,onTap,wash,mix,doze,closeBtn,reduced,yule,five,family,live,split,canKeep,keepIt}); // the coats of paint, and the fan of cards
-const Phones=makePhones({BACK,onScreen,CAST,freshShow:P=>new Room({mode:'show',len:3,players:P}),oldShow:s=>new Room(s),addOne,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,setSpot,onTap,sheet,points,tally,wash,img,castById,pauseBtn,closeBtn,Bag,SUBJECTS,subs,fit,when,choosePiece,nameThem,chooseMode,lineUp,roll,room,pickPaint,paintRight,finale,sizeQ,closeUp,tk,copy,haptic,list,family,reduced,bump:()=>{ epoch++; stage.dim(0); }});
-const {Room,getReady}=makeParty({BACK,festive,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,tally,wash,img,castById,pauseBtn,lineUp,roll,paintRight,clocks,Voice,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,CAST,byTaste,votes,voteOn,sizeQ,Bag,BANK,SUBJECTS,hue,Know,mark:(G,q,o,who)=>Party.prototype.mark.call(G,q,o,who)});
+const Phones=makePhones({Voice,BACK,onScreen,CAST,freshShow:P=>new Room({mode:'show',len:3,players:P}),oldShow:s=>new Room(s),addOne,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,setSpot,onTap,sheet,points,tally,wash,img,castById,pauseBtn,closeBtn,Bag,SUBJECTS,subs,fit,when,choosePiece,nameThem,chooseMode,lineUp,roll,room,pickPaint,paintRight,finale,sizeQ,closeUp,tk,copy,haptic,list,family,reduced,bump:()=>{ epoch++; stage.dim(0); }});
+const {Room,getReady,head}=makeParty({hostAt,BACK,luckySpin,festive,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,tally,wash,img,castById,pauseBtn,lineUp,roll,paintRight,clocks,Voice,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,CAST,byTaste,votes,voteOn,sizeQ,Bag,BANK,SUBJECTS,hue,Know,mark:(G,q,o,who)=>Party.prototype.mark.call(G,q,o,who)});
 async function main(){
-  Sound.set(store.get('sound',true)); Voice.init({on:store.get('voice',false)||ease.loud,put:v=>store.set('voice',v),tell:()=>{ $$('.hear').forEach(b=>b.remove()); note('This phone can’t read out here.'); }}); addEventListener('click',()=>Voice.wake(),true); { const s=store.get('game',null); if(s&&!whole(s)) store.del('game'); } let first=true, slips=0; const back=Date.now()-store.get('on',0)<18e5; let came=null, results=false; try{ came=live&&split((new URLSearchParams(location.search).get('j')||'').toLowerCase()); const at=new URLSearchParams(location.search), app=live&&at.get('app'), f=live&&at.get('f'); if(app) takeOn(app,at.get('me')); if(f&&family.join(f)&&!app) results=true; const [g]=live&&at.get('s')&&!app?five.read('cmc-'+at.get('s')):[]; if(g){ five.take(g.day,g.e); if(!five.list(g.day).some(e=>e.own&&e.id===g.e.id&&e.name===g.e.name)) store.set('from',{day:g.day,id:g.e.id,name:g.e.name}); results=true; } if(came||f||app||g) history.replaceState(null,'',location.pathname); handOn(); setInterval(handOn,2500); }catch{}
+  Sound.set(store.get('sound',true)); Voice.init({on:ease.loud||store.get('voice',null),bank:[...BANK,...SPECIAL.hp,...SPECIAL.mv],put:v=>store.set('voice',v),tell:()=>{ $$('.hear').forEach(b=>b.remove()); note('This phone can’t read out here.'); }}); addEventListener('click',()=>Voice.wake(),true); { const s=store.get('game',null); if(s&&!whole(s)) store.del('game'); } let first=true, slips=0; const back=Date.now()-store.get('on',0)<18e5; let came=null, results=false; try{ came=live&&split((new URLSearchParams(location.search).get('j')||'').toLowerCase()); const at=new URLSearchParams(location.search), app=live&&at.get('app'), f=live&&at.get('f'); if(app) takeOn(app,at.get('me')); if(f&&family.join(f)&&!app) results=true; const [g]=live&&at.get('s')&&!app?five.read('cmc-'+at.get('s')):[]; if(g){ five.take(g.day,g.e); if(!five.list(g.day).some(e=>e.own&&e.id===g.e.id&&e.name===g.e.name)) store.set('from',{day:g.day,id:g.e.id,name:g.e.name}); results=true; } if(came||f||app||g) history.replaceState(null,'',location.pathname); handOn(); setInterval(handOn,2500); }catch{}
     const inRoom=live&&store.get('room',null); let again=came&&!(back&&inRoom&&inRoom.code===came.hue+came.n)?'join':back&&inRoom?'back':back&&store.get('game',null)?'play':back&&store.get('setup',null)?'setup':results?'five':null; // the page was reloaded in the middle of something: go straight back to it
     const onNow=()=>{ if(leaveGame&&(store.get('game',null)||store.get('setup',null)||store.get('room',null))) store.set('on',Date.now()); }; addEventListener('pagehide',onNow); document.addEventListener('visibilitychange',onNow); setInterval(onNow,5000);
   while(true){
@@ -536,10 +555,10 @@ async function main(){
     const phones=async(...a)=>{ if(await Promise.race([Phones.phones(...a),left])===BACK&&v==='new') again='new'; if(Phones.inside()) Phones.quit(); epoch++; stage.dim(0); leaveGame=null; store.del('on'); };
     if(v==='join'){ await phones(came.hue+came.n); continue; } if(v==='back'){ await phones(null,store.get('room',null)); continue; }
     if(v==='five'){ await Promise.race([todaysFive(),left]); leaveGame=null; continue; }
-    if(v==='just'){ const ps=await Promise.race([whoIsIn(),left]); if(ps==='home'||ps===BACK){ leaveGame=null; continue; } g=Room.fresh(ps,'show'); g.just=true; } else if(v==='play'&&store.get('game',null)) g=revive(store.get('game')); else { const was=v==='setup'?store.get('setup',null):null; let mode=was?was.mode:v==='show'?'show':v==='party'?await chooseGame(PLAYS,'Which party game?'):v==='live'?'live':await chooseGame(); if(mode===BACK){ leaveGame=null; continue; } if(mode==='live'||mode==='big'){ await phones(null,null,mode==='big'); continue; } store.del('game'); const gang=was?[]:store.get('gang',[]).filter(p=>castById[p.id]), same=gang.length>1&&gang.length<=mostIn(mode); const ps=await Promise.race([gather(mode,was?was.players:same?gang:[],same),left]); store.del('setup'); if(ps==='home') continue; if(ps===BACK){ again=TABLE[mode]&&mode!=='show'?'party':'new'; continue; } g=mode==='turns'?Game.fresh(ps):TABLE[mode]?Room.fresh(ps,mode):Array.isArray(ps)?Party.fresh(ps,mode):ps; }
-    try{ while(g){ const r=await Promise.race([g.play(),left]); if(r===BACK) again=g.mode==='show'?'new':'party'; g=r==='again'?g.again():null; } }
+    if(v==='big'){ await phones(null,null,true); continue; } if(v==='play'&&store.get('game',null)) g=revive(store.get('game')); else { const was=v==='setup'?store.get('setup',null):null; let mode=was?was.mode:v==='show'||v==='just'?'show':v==='party'?await chooseGame(PLAYS,'Which party game?'):v==='live'?'live':await chooseGame(); if(mode===BACK){ leaveGame=null; continue; } if(mode==='head'){ Voice.hosting=true; if(await Promise.race([head.play(),left])===BACK) again='party'; Voice.hosting=false; Voice.stop(); epoch++; stage.dim(0); leaveGame=null; store.del('on'); continue; } if(mode==='live'||mode==='big'){ await phones(null,null,mode==='big'); continue; } store.del('game'); let ps=was?await Promise.race([gather(mode,was.players),left]):null; while(!ps){ const who=await Promise.race([whoIsIn(mode),left]); if(who===BACK||who==='home'){ ps=who; break; } ps=who.more||mode==='crew'||mode==='duel'?await Promise.race([gather(mode,[...who.players]),left]):seated(mode,who.players); if(ps===BACK) ps=null; } store.del('setup'); if(ps==='home'){ leaveGame=null; continue; } if(ps===BACK){ again=v==='just'||v==='show'?null:TABLE[mode]&&mode!=='show'?'party':'new'; leaveGame=null; continue; } g=mode==='turns'?Game.fresh(ps):TABLE[mode]?Room.fresh(ps,mode):Array.isArray(ps)?Party.fresh(ps,mode):ps; }
+    try{ while(g){ Voice.hosting=!!TABLE[g.mode]||g.mode==='screen'; const r=await Promise.race([g.play(),left]); if(r===BACK) again=g.mode==='show'?'just':'party'; g=r==='again'?g.again():null; } }
     catch(e){ console.error(e); epoch++; stage.dim(0); if(++slips>1) store.del('game'); } // something broke: home, with the game still there to carry on. Twice, and it’s let go
-    leaveGame=null; store.del('on');
+    Voice.hosting=false; Voice.stop(); leaveGame=null; store.del('on');
   }
 }
 

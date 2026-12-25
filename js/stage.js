@@ -8,6 +8,7 @@ import { Pot } from './pot.js';
 import { makeEnv } from './light.js';
 import { Tree, Snow, TREE } from './tree.js';
 import { Blocks } from './blocks.js';
+import { Antics } from './antics.js';
 import { turned, ring, pipe, merge, place, block, V3, TAU } from './turning.js';
 const PI=Math.PI, HATS=['#FF3D8B','#FFC81A','#15B86C','#7C3FF2','#FF5E1F','#1D9DF2','#EA1F3D'];
 
@@ -115,7 +116,7 @@ export class Stage{
   ready(ids,more=[]){ const next=()=>{ if(document.hidden) return setTimeout(next,600); const id=ids.shift(); if(id){ if(!(this.shelf&&this.shelf[id])&&!this.actors.some(a=>a.id===id)){ const a=new Actor(id); a.coat(0); this.keep(a); this.r.compile(a.root,this.cam,this.scene); } } else { const f=more.shift(); if(!f) return; const g=f(this); if(g) this.r.compile(g,this.cam,this.scene); } setTimeout(next,140); }; setTimeout(next,140); }
   clear(but){ this.drama?.stop(); [...this.actors].forEach(a=>a!==but&&this.remove(a)); this.noPots(); this.takeTin(); this.noPuppy(); this.blocks.clear(); this.board(0); this.benches([]); this.roomKey=null; this.wipe(); }
   wipe(){ if(this.prints){ this.prints.count=0; this.pn=0; } }
-  puppy(){ if(!this.jose) this.jose=new Jose(); this.jose.noel(festive()); if(!this.jose.on){ this.jose.on=true; this.scene.add(this.jose.root); } return this.jose; }
+  puppy(){ if(!this.jose) this.jose=new Jose(); this.jose.host(false).noel(festive()); this.jose.voice=null; this.jose.root.scale.setScalar(1); if(!this.jose.on){ this.jose.on=true; this.scene.add(this.jose.root); } return this.jose; }
   // whoever j is, they've been in the paint: a print every few steps
   track(j,col){ this.trail=j?{j,x:j.x,side:1,col}:null; }
   print(x,z,yaw,side){ if(!this.prints){ const pad=(a,b,r,s=1)=>{ const g=new T.SphereGeometry(1,12,8); g.scale(r*s,.007,r); g.translate(a,0,b); return g; }; const g=merge([pad(0,.012,.046,1.15),pad(-.052,-.030,.020),pad(-.019,-.058,.021),pad(.019,-.058,.021),pad(.052,-.030,.020)]); this.prints=new T.InstancedMesh(g,new T.MeshPhysicalMaterial({color:'#fff',roughness:.14,clearcoat:1,clearcoatRoughness:.05}),40); this.prints.frustumCulled=false; this.prints.receiveShadow=true; this.pn=0; this.prints.count=0; this.scene.add(this.prints); }
@@ -194,7 +195,7 @@ export class Stage{
     const n=Math.max(1,Math.ceil(dt/.01)), all=[this.f.u,this.f.y,this.f.x,this.f.cx,this.dimS,this.spotY,...(this.tin?[this.tin.x,this.tin.y,this.tin.rock]:[])]; for(let i=0;i<n;i++) all.forEach(s=>s.step(dt/n));
     U.dim.value=Math.max(0,this.dimS.x); const sh=this.showS; if(sh.x!==sh.t){ sh.x=sh.t>sh.x?Math.min(sh.t,sh.x+dt/1.15):Math.max(sh.t,sh.x-dt/.7); U.show.value=sh.x<=0?0:.0001+sh.x*sh.x*(3-2*sh.x); if(sh.x<=0&&this.after){ const f=this.after; this.after=null; f(); } }
     this.actors.forEach(a=>{ a.update(dt); if(a.crown){ const c=a.crown; for(let i=0;i<n;i++) c.sp.step(dt/n); c.position.y=Math.max(-.03,c.sp.x)-.03; c.rotation.y+=dt*(c.sp.x>.05?7:0); } });
-    if(this.drama) this.drama.update(dt);
+    this.antics?.update(dt); if(this.drama) this.drama.update(dt);
     if(this.fir?.g.parent&&!this.fir.update(dt,this.clock)) this.scene.remove(this.fir.g);
     if(this.merry){ const on=!!this.snowy; if(on||this.flakes?.g.parent){ const s=this.flakes||(this.flakes=new Snow()), a=this.world(0,this.H,-2), b=this.world(this.W,0,-2); if(!s.g.parent) this.scene.add(s.g); if(!s.update(dt,this.clock,on,[a.x,b.x,Math.max(0,a.y),b.y])) this.scene.remove(s.g); } }
     this.blocks.update(dt); this.pots.forEach(p=>p.update(dt)); if(this.jose&&this.jose.on) this.jose.update(dt);

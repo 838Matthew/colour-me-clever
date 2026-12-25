@@ -1,4 +1,5 @@
 // Six games for a room full of people. The phone holds the cards, keeps the time and does the painting; everything else happens out loud.
+import { makeHead } from './head.js';
 import { countdown, clockFace } from './timer.js';
 import { CHA, YULE_CHA, ACT, HUM, SAY, WHO, OFF, POINT, KNOW } from './cards.js';
 import * as YULE from './yule.js';
@@ -36,7 +37,7 @@ const paintOf=h=>{ const light=eye(h)[0]>.66, ink=shade(h,.84); return {id:h,c:h
 const POORLY={c:'#A9B08C',p:'#A3AB84',deep:'#5B6145',on:'#22260F',ink:'#22260F',metal:0}; // whoever is Off Colour goes this one
 
 export function makeParty(K){
-  const {BACK,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,festive,clocks}=K;
+  const {BACK,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,festive,clocks,Voice}=K;
   const strip=p=>{ const {actor,was,tone,...q}=p; return q; }, faceOf=p=>`<span class="face" style="--fc:${(p.tone||castById[p.id]).c}">${img(p.id)}</span>`;
   const quiet=()=>document.hidden||!$('#sheet').hidden; // locked, in another app, or paused: time stands still
 
@@ -49,7 +50,7 @@ export function makeParty(K){
   /* a clock that only runs while everybody can see it */
   function clock(el,secs,tick,end){ let left=secs, last=performance.now(); const t=setInterval(()=>{ const now=performance.now(), d=Math.min(.35,(now-last)/1000); last=now; if(!el.isConnected||el.classList.contains('leave')) return clearInterval(t); if(quiet()) return; left=Math.max(0,left-d); tick(left); if(!left){ clearInterval(t); end(); } },100); return ()=>clearInterval(t); }
   // three, two, one
-  async function countIn(el,words,{jump=()=>{}}={}){ const c=$('.count',el); for(const [i,t] of ['3','2','1'].entries()){ while(quiet()) await wait(200); c.hidden=false; c.innerHTML=`<b>${t}</b>`; Sound.note(-12+i*2,.6); haptic(); jump(); await wait(reduced?500:720); } if(words){ c.innerHTML=`<b class="up">${words}</b>`; Sound.play('chosen'); await wait(1300); } c.hidden=true; }
+  async function countIn(el,words,{jump=()=>{}}={}){ const c=$('.count',el); for(const [i,t] of ['3','2','1'].entries()){ while(quiet()) await wait(200); c.hidden=false; c.innerHTML=`<b>${t}</b>`; Voice.chip(['Three!','Two!','One!'][i]); Sound.note(-12+i*2,.6); haptic(); jump(); await wait(reduced?500:720); } if(words){ c.innerHTML=`<b class="up">${words}</b>`; Voice.stop(); Voice.chip(words); Sound.play('chosen'); await wait(1300); } c.hidden=true; }
   // the same three beats before a question comes up, so everybody sees it at the same moment
   const getReady=what=>K.clocks()?screen('wide ready',`<div class="top"><span class="tag">${esc(what)}</span>${pauseBtn}</div><h1 class="big">Get ready</h1><div class="count" aria-live="assertive" hidden></div>`,async(el,done)=>{ stage.clear(); stage.dressSet(null); await wait(180); await countIn(el,''); done(); },{spot:{arrange(){}}}):null;
   // the words get as big as their card allows
@@ -246,9 +247,23 @@ export function makeParty(K){
   async function sideBySide(G,paint,made,what){
     const L=[...G.players].sort((a,b)=>b.pc-a.pc), best=L[0].pc, top=L.filter(p=>p.pc===best); stage.clear(); stage.dressSet(null); wash(paint);
     await screen('wide splits',`<div class="top"><span class="tag">Colour ${G.turn} of ${G.len}</span>${pauseBtn}</div><h1 class="big">${what?`${esc(what)}. How close did you get?`:'How close did you get?'}</h1><div class="heads"><b>The real one</b><b>${L.length>1?'What you mixed':'Your mix'}</b></div><div class="rows n${L.length}">${L.map(p=>{ const t=paintOf(made[p.id]); return `<div class="pair" data-r="${p.id}"><div class="real">${img(p.id)}<b>${esc(p.name)}</b></div><div class="mine" style="background:${t.c};color:${t.on}"><b>?</b><small></small></div></div>`; }).join('')}</div><button class="go press" data-ok style="visibility:hidden"><span>${G.turn<G.len?'Next colour':'See who won'}</span></button>`,(el,done)=>{ el.style.background=paint.c; shrinkTo($('h1',el));
-      (async()=>{ await wait(reduced?300:900); for(const [i,p] of [...L].reverse().entries()){ const r=$(`[data-r="${p.id}"]`,el); if(!el.isConnected) return; r.classList.add('in'); Sound.play('pour'); await wait(reduced?100:620); const b=$('.mine b',r); for(let n=0;n<=12;n++){ b.textContent=`${Math.round(p.pc*n/12)}%`; if(n%3===0) Sound.note(i*2+n/3,.3); await wait(reduced?0:34); } b.classList.add('pop'); $('small',r).textContent=`${p.coats} in all`; await wait(reduced?80:260); }
+      (async()=>{ if(L.length>1||!reduced) await oneByOne(el,paint,made,[...L].reverse()); if(!el.isConnected) return; for(const p of L){ const r=$(`[data-r="${p.id}"]`,el); r.classList.add('in'); $('.mine b',r).textContent=p.pc+'%'; $('small',r).textContent=`${p.coats} in all`; } Sound.play('pour'); await wait(reduced?80:650);
         $('h1',el).textContent=best>=97?`${list(top.map(p=>p.name))}, that’s perfect`:top.length>1?`${list(top.map(p=>p.name))} tie`:`${top[0].name} got the closest`; shrinkTo($('h1',el)); top.forEach(p=>$(`[data-r="${p.id}"]`,el).classList.add('best')); Sound.play('right'); haptic(); const ok=$('[data-ok]',el); ok.style.visibility=''; onTap(ok,()=>done()); })(); },{spot:{arrange(){}}});
   }
+  // the big moment, one at a time and the best kept for last: the real colour's on the left, their paint comes in from the right, and the number climbs, stops, thinks about it, and climbs again
+  const VERDICT=[[97,'Can you even see the join?'],[90,'Ever so close'],[80,'Very nearly'],[65,'Same family'],[45,'Distant cousins'],[0,'Were you looking?']];
+  async function oneByOne(el,paint,made,L){
+    const d=document.createElement('div'); d.className='match'; el.append(d); let fast=reduced, k=1; d.addEventListener('click',()=>{ fast=true; }); const hold=async ms=>{ const t=performance.now(); while(performance.now()-t<ms*(fast?.25:k)&&el.isConnected) await wait(30); };
+    for(const [i,p] of L.entries()){ const mine=paintOf(made[p.id]), last=i===L.length-1, big=i>=L.length-2; k=L.length>2&&!big?.5:1; d.className='match'; d.innerHTML=`<div class="m-real" style="background:${paint.c};color:${paint.on}"><span>The real one</span></div><div class="m-mine" style="background:${mine.c};color:${mine.on}"><span>${esc(p.name)}</span></div><div class="m-num"><b>?</b><em></em></div><img class="m-nosy" src="${castImgOf(p.id)}" alt="">`; d.offsetWidth; const num=$('b',d), said=$('em',d);
+      d.classList.add('on'); Sound.play('suspense'); haptic(); await hold(big?1000:650); if(!el.isConnected) return; d.classList.add('meet'); Sound.play('pour'); await hold(700);
+      const stall=Math.max(0,p.pc-(p.pc>20?2+Math.floor(Math.random()*5):0)), T=big?1500:900, t0=performance.now(); let was=-1; for(;;){ const t=Math.min(1,(performance.now()-t0)/T*(fast?.3:k)), v=Math.round(stall*(1-Math.pow(1-t,2.4))); if(v!==was){ num.textContent=v+'%'; if(Math.floor(v/8)!==Math.floor(was/8)) Sound.note(-5+v/8*2,.28); was=v; } if(t>=1||!el.isConnected) break; await wait(26); }
+      d.classList.add('wait'); await hold(big?760:320); d.classList.remove('wait'); for(let v=stall;v<=p.pc;v++){ num.textContent=v+'%'; Sound.note(7+(v-stall)*2,.4); await hold(big?150:70); } if(!el.isConnected) return;
+      const good=p.pc>=80; d.classList.add('done',good?'good':p.pc<60?'bad':'fair'); said.textContent=VERDICT.find(([n])=>p.pc>=n)[1]; Sound.play(good?'right':p.pc<60?'tin':'chosen'); haptic(); if(good) splat(d,[paint.c,mine.c,'#FFFFFF'],last?46:22); await hold(last?1900:big?1500:1150); d.classList.add('off'); await hold(240); }
+    d.remove();
+  }
+  // a handful of paint thrown at the glass
+  const splat=(d,C,n)=>{ if(reduced) return; for(let i=0;i<n;i++){ const s=document.createElement('i'), a=Math.random()*Math.PI*2, r=.25+Math.random()*.75; s.className='m-dot'; s.style.cssText=`background:${C[i%C.length]};--x:${(Math.cos(a)*r*62).toFixed(1)}vmin;--y:${(Math.sin(a)*r*62-10).toFixed(1)}vmin;--s:${(.5+Math.random()*1.6).toFixed(2)};animation-delay:${(Math.random()*90).toFixed(0)}ms`; d.append(s); } };
+  const castImgOf=id=>img(id).match(/src="([^"]+)"/)[1];
   const shrinkTo=h=>{ h.style.fontSize=''; let v=parseFloat(getComputedStyle(h).fontSize); while(v>22&&h.offsetHeight>v*2.3){ v-=2; h.style.fontSize=v+'px'; } };
 
   /* ------------------------------------------------------------------ true colours: two coats of paint, and one of them is you */
@@ -285,9 +300,9 @@ export function makeParty(K){
   class Room{
     constructor(s){ Object.assign(this,{turn:0,told:false,log:[]},s); }
     static fresh(players,mode){ return new Room({mode,len:players[0].goal,players:players.map(p=>({id:p.id,name:p.name,head:p.head,coats:0,goal:1}))}); }
-    again(){ return new Room({mode:this.mode,len:this.len,told:true,players:this.players.slice(1).concat(this.players[0]).map(p=>({id:p.id,name:p.name,head:p.head,coats:0,goal:1})),just:this.just}); }
+    again(){ return new Room({mode:this.mode,len:this.len,told:true,players:this.players.slice(1).concat(this.players[0]).map(p=>({id:p.id,name:p.name,head:p.head,coats:0,goal:1}))}); }
     heads(){ if(!this.headed){ this.headed=true; const n=this.full(); this.players.forEach(p=>{ if(p.head) p.coats+=Math.max(1,Math.round(n*.2)); }); } }
-    save(){ store.set('game',{mode:this.mode,len:this.len,turn:this.turn,told:this.told,log:this.log,last:this.last,show:this.show,headed:this.headed,just:this.just,players:this.players.map(strip)}); }
+    save(){ store.set('game',{mode:this.mode,len:this.len,turn:this.turn,told:this.told,log:this.log,last:this.last,show:this.show,headed:this.headed,players:this.players.map(strip)}); }
     full(){ return Math.max(1,FULL[this.mode](this.len,this.players.length,this),...this.players.map(p=>p.coats)); }
     first(){ const m=Math.max(...this.players.map(p=>p.coats)); return m>0?this.players.filter(p=>p.coats===m):[]; }
     lead(){ const t=this.first(); return t.length===1?t[0]:null; }
@@ -298,5 +313,5 @@ export function makeParty(K){
       return finale(this,{say:!W.length?'Not a drop of paint between you. Have a crown each.':W.length>1?'Dead level, so there’s a crown each.':settled?'Dead level on paint, and nearest in the decider.':quick?'Level on paint, but needed the fewest questions.':SAY_IT[this.mode]});
     }
   }
-  return {Room,getReady};
+  return {Room,getReady,head:makeHead({...K,deal,num})};
 }

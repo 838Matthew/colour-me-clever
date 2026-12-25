@@ -10,6 +10,8 @@ export class Room{
   url(path='',q=''){ const x=[EXTRA,q].filter(Boolean).join('&'); return `${BASE}/rooms/${this.code}${path?'/'+path:''}.json${x?'?'+x:''}`; }
   // write one thing. true = taken, false = the room said no (somebody got there first)
   async put(path,val,tries=4){ for(let i=0;;i++){ try{ const r=await fetch(this.url(path,'print=silent'),{method:val===null?'DELETE':'PUT',body:val===null?undefined:JSON.stringify(val),keepalive:val===null}); if(r.ok) return true; if(r.status<500) return false; }catch{} if(i>=tries||this.shut&&val!==null) throw new Error('offline'); await pause(400*2**i); } }
+  // several small things in one go
+  async patch(path,obj){ try{ return (await fetch(this.url(path,'print=silent'),{method:'PATCH',body:JSON.stringify(obj)})).ok; }catch{ return false; } }
   // a new room under a code nobody is using
   static async make(codes,state,me,side){ for(const c of codes){ const r=new Room(c); if(await r.put('',{made:{'.sv':'timestamp'},s:{k:0,j:JSON.stringify(state)},p:{[me]:{at:{'.sv':'timestamp'},j:JSON.stringify(side)}}},2)) return r; } throw new Error('full'); }
   async exists(){ const r=await fetch(this.url('made')); return r.ok&&await r.json()!==null; }

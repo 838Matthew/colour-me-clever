@@ -20,11 +20,11 @@ export const TUNES=`
 1|Yankee Doodle|An American song, about a man on a pony|British soldiers sang it to make fun of the Americans, who liked it and kept it.|160|2|C2C2D2E2C2E2D2G,2C2C2D2E2C4B,4C2C2D2E2F2E2D2C2B,2G,2A,2B,2C4C4
 2|Oh! Susanna|An American song, with a banjo in it|Stephen Foster wrote it in 1848, and the California gold miners took it with them.|150|0|C1D1E2G2G3A1G2E2C3D1E2E2D2C2D6C1D1E2G2G3A1G2E2C3D1E2E2D2D2C6
 2|Für Elise|Beethoven, on the piano|Beethoven never published it, and nobody’s sure who Elise was.|210|0|e1^d1e1^d1e1B1d1c1A3C1E1A1B3E1^G1B1c3E1e1^d1e1^d1e1B1d1c1A3
-2|Swan Lake|A ballet|Tchaikovsky’s ballet from 1877. This is the oboe, being a swan.|170|0|e8A2B2c2d2e6c2e6c2e6A2c2A2F2c2A8
-2|In the Hall of the Mountain King|You’ll know it from the Alton Towers adverts|Grieg wrote it for a play called Peer Gynt. It’s about being chased by trolls.|190|-5|A1B1c1d1e1c1e2^d1B1^d2d1_B1d2A1B1c1d1e1c1e1a1g1e1c1e1g4
-2|A Little Night Music|Mozart|Mozart finished it in 1787. He called it Eine kleine Nachtmusik.|125|-5|c4z2G2c4z2G2c2G2c2e2g4z4f4z2d2f4z2d2f2d2B2d2G4
-1|Beethoven’s Fifth Symphony|The composer was deaf|The most famous four notes in music.|170|0|G1G1G1_E8z1F1F1F1D10z1G1G1G1_E1_A1_A1_A1G1_e1_e1_e1c5
-1|The William Tell Overture|The Lone Ranger rides to it|Rossini’s opera is about the man with the crossbow. Many people think of the Lone Ranger.|115|-3|G1G1G2G1G1G2G1G1c2d2e2G1G1G2G1G1c2e2d2B2G2G1G1G2G1G1G2G1G1c2d2e2c1e1g4f1e1d1c2e2c2
+3|Swan Lake|A ballet|Tchaikovsky’s ballet from 1877. This is the oboe, being a swan.|170|0|e8A2B2c2d2e6c2e6c2e6A2c2A2F2c2A8
+3|In the Hall of the Mountain King|You’ll know it from the Alton Towers adverts|Grieg wrote it for a play called Peer Gynt. It’s about being chased by trolls.|190|-5|A1B1c1d1e1c1e2^d1B1^d2d1_B1d2A1B1c1d1e1c1e1a1g1e1c1e1g4
+3|A Little Night Music|Mozart|Mozart finished it in 1787. He called it Eine kleine Nachtmusik.|125|-5|c4z2G2c4z2G2c2G2c2e2g4z4f4z2d2f4z2d2f2d2B2d2G4
+2|Beethoven’s Fifth Symphony|The composer was deaf|The most famous four notes in music.|170|0|G1G1G1_E8z1F1F1F1D10z1G1G1G1_E1_A1_A1_A1G1_e1_e1_e1c5
+2|The William Tell Overture|The Lone Ranger rides to it|Rossini’s opera is about the man with the crossbow. Many people think of the Lone Ranger.|115|-3|G1G1G2G1G1G2G1G1c2d2e2G1G1G2G1G1c2e2d2B2G2G1G1G2G1G1G2G1G1c2d2e2c1e1g4f1e1d1c2e2c2
 1|The Can-Can|High kicks and frilly skirts|From Offenbach’s Orpheus in the Underworld. All the gods join in.|165|0|C4D1F1E1D1G2G2G1A1E1F1D2D2D1F1E1D1C1c1B1A1G1F1E1D1C4D1F1E1D1G2G2G1A1E1F1D2D2D1F1E1D1C1G1D1E1C4
 2|Greensleeves|Henry VIII didn’t write it. Ice cream vans play it|The old story that Henry VIII wrote it is almost certainly not true.|190|0|A2c4d2e3f1e2d4B2G3A1B2c4A2A3^G1A2B4^G2E4
 2|Scarborough Fair|Simon and Garfunkel sang it, and it’s got herbs in it|The singer asks for impossible presents, like a shirt with no seams.|170|0|D4D2A2A2A2E3F1E2D6z2A2c2d4c2A2B2G2A6
@@ -43,9 +43,9 @@ export const TUNES=`
 1|Land of Hope and Glory|The Last Night of the Proms|Elgar said that a tune like this comes once in a lifetime.|230|-5|c4B1c1d2A4G4F4E1F1G2D8
 3|Pachelbel’s Canon|Played at half the weddings in Britain|The cellist plays the same eight notes 28 times.|230|-3|e4d4c4B4A4G4A4B4c4B4A4G4F4E4F4D4
 2|The Blue Danube|A waltz. The space station spins to it in 2001|Johann Strauss wrote it in 1866. Vienna plays it every New Year’s Day.|140|0|C2C2E2G2G4g2g4e2e4C2C2E2G2G4g2g4f2f4
-2|The Toreador Song|From an opera, with a bull in it|From Bizet’s Carmen. He’s a bullfighter, and he’s very pleased with himself.|180|2|G4A3G1E4E4E3D1E3F1E8F4D3G1E8C4A,3D1G,8
-2|The Sugar Plum Fairy|From The Nutcracker|From The Nutcracker. Tchaikovsky wrote it for a celesta, which had only just been invented.|190|12|G1E1G2^F2^D2E2D1D1D2^C1^C1^C2C1C1C2B,1E1C1E1B,4
-2|Spring, from The Four Seasons|Vivaldi. You’ll have heard it on hold|Vivaldi put birds, a storm and a sleeping goatherd into it.|175|4|C2E2E2E2D1C1G6G1F1E2E2E2D1C1G6G1F1E2F1G1F2E2D4
+3|The Toreador Song|From an opera, with a bull in it|From Bizet’s Carmen. He’s a bullfighter, and he’s very pleased with himself.|180|2|G4A3G1E4E4E3D1E3F1E8F4D3G1E8C4A,3D1G,8
+3|The Sugar Plum Fairy|From The Nutcracker|From The Nutcracker. Tchaikovsky wrote it for a celesta, which had only just been invented.|190|12|G1E1G2^F2^D2E2D1D1D2^C1^C1^C2C1C1C2B,1E1C1E1B,4
+3|Spring, from The Four Seasons|Vivaldi. You’ll have heard it on hold|Vivaldi put birds, a storm and a sleeping goatherd into it.|175|4|C2E2E2E2D1C1G6G1F1E2E2E2D1C1G6G1F1E2F1G1F2E2D4
 2|The Hallelujah Chorus|The same word, over and over|From Handel’s Messiah. He wrote the whole thing in about 24 days.|190|2|c3G1A2G2z2c3G1A2G2z2c3G1A2G2
 1|Hark! The Herald Angels Sing|A Christmas carol|Mendelssohn wrote the tune, and not for Christmas at all.|125|5|G,4C4C6B,2C4E4E4D4G4G4G6F2E4D4E8
 1|O Come, All Ye Faithful|A Christmas carol|It was first sung in Latin, as Adeste Fideles.|125|7|C4C8G,4C4D8G,8E4D4E4F4E8D8
@@ -60,12 +60,12 @@ export const TUNES=`
 2|O Holy Night|A Christmas carol|A French carol from 1847. The high note near the end has frightened singers ever since.|170|0|E3E2E1G3G2G1A2F1A2c1G5E3
 1|Daisy Bell|It’s about a bicycle|In 1961 it became one of the first songs ever sung by a computer.|110|-5|g12e12c12G12A4B4c4A8c4G24
 1|The Entertainer|A piano rag, from the film The Sting|Scott Joplin wrote it in 1902. It was a hit again in the 1970s, in a film about con men.|125|0|D1^D1E1c2E1c2E1c5c1d1^d1e1c1d1e2B1d2c6
-2|Toccata and Fugue|A haunted house with an organ in it|By Bach, and by every haunted house with an organ in it.|170|0|a1g1a8z2g1f1e1d1^c4d8
-2|Brahms’s Lullaby|It should send you to sleep|He wrote it for a friend who’d just had a baby.|170|3|E2E2G8E2E2G8E2G2c4B6A2A4G4D2E2F4D4D2E2F8D2F2B2A2G4B4c8
+3|Toccata and Fugue|A haunted house with an organ in it|By Bach, and by every haunted house with an organ in it.|170|0|a1g1a8z2g1f1e1d1^c4d8
+3|Brahms’s Lullaby|It should send you to sleep|He wrote it for a friend who’d just had a baby.|170|3|E2E2G8E2E2G8E2G2c4B6A2A4G4D2E2F4D4D2E2F8D2F2B2A2G4B4c8
 3|Minuet in G|Everybody who learns the piano plays it|Everybody used to think it was by Bach. It’s really by a man called Petzold.|180|7|G4C2D2E2F2G4C4C4A4F2G2A2B2c4C4C4
 2|La Cucaracha|A Mexican song, and a favourite of car horns|It’s Spanish for the cockroach, and he can’t walk any more.|150|0|C1C1C1F3A2C1C1C1F3A5F2F1E1E1D1D1C5
-2|Morning, from Peer Gynt|The sun’s coming up|Grieg’s sunrise. It’s in the desert, not in Norway.|200|4|G2E2D2C2D2E2G2E2D2C2D1E1D1E1G2E2G2A2E2A2G2E2D2C6
-2|The New World Symphony|The Hovis advert|Dvořák wrote it in America. In Britain, it’s often the one with the bread on the hill.|200|1|E3G1G4E3D1C4D3E1G3E1D8
+3|Morning, from Peer Gynt|The sun’s coming up|Grieg’s sunrise. It’s in the desert, not in Norway.|200|4|G2E2D2C2D2E2G2E2D2C2D1E1D1E1G2E2G2A2E2A2G2E2D2C6
+3|The New World Symphony|The Hovis advert|Dvořák wrote it in America. In Britain, it’s often the one with the bread on the hill.|200|1|E3G1G4E3D1C4D3E1G3E1D8
 3|Rondo alla Turca|Mozart, on the piano|Mozart, pretending to be a Turkish marching band.|150|0|B1A1^G1A1c4d1c1B1c1e4f1e1^d1e1b1a1^g1a1b1a1^g1a1c'4
 1|My Bonnie Lies Over the Ocean|Bring back, bring back|Everybody wants her back, and nobody’s bought a ticket.|140|3|G,4E6D2C4D4C4A,4G,4E,12G,4E6D2C4C4B,4C4D12
 1|She’ll Be Coming Round the Mountain|Singing ay, ay, yippee|She’ll be driving six white horses when she comes.|160|3|G,2A,2C2C2C2C2A,2G,2E,2G,2C8C2D2E2E2E2E2G2E2D2C2D8
@@ -79,11 +79,11 @@ export const TUNES=`
 3|La donna è mobile|From an opera, about how you can’t trust women|From Verdi’s Rigoletto. The story goes that he kept it secret until the last minute, so the gondoliers wouldn’t get hold of it.|180|2|E2E2E2G3F1D4D2D2D2F3E1C4
 2|Shave and a Haircut|It’s a way to knock on a door|Two bits. You’ll have knocked on a door like this.|200|0|C2G,1G,1A,2G,2z2B,2C2
 1|Big Ben’s chimes|You’ll hear it at midnight on New Year’s Eve|The bells of Westminster. They came from a church in Cambridge.|230|0|E4C4D4G,8z2G,4D4E4C8z2E4D4C4G,8z2G,4D4E4C8
-1|The music from 2001: A Space Odyssey|A film with a very clever computer|Richard Strauss wrote it in 1896, long before anybody went to space. Its real name is Also sprach Zarathustra.|200|0|C6G6c10z1e1_e10z2C6G6c10z1_e1e10
+2|The music from 2001: A Space Odyssey|A film with a very clever computer|Richard Strauss wrote it in 1896, long before anybody went to space. Its real name is Also sprach Zarathustra.|200|0|C6G6c10z1e1_e10z2C6G6c10z1_e1e10
 2|I Vow to Thee, My Country|Rugby fans know it as World in Union|The tune is Jupiter, from Holst’s Planets.|170|3|E1G1A3c1B2G1c1d1c2B2A1B1A2G2E4
 1|The Tetris tune|A computer game, with falling blocks|It’s a Russian folk song called Korobeiniki, about a pedlar and his wares.|195|0|e2B1c1d2c1B1A2A1c1e2d1c1B3c1d2e2c2A2A4z1d2f1a2g1f1e3c1e2d1c1B2B1c1d2e2c2A2A4
 1|The Nokia ringtone|You had one of these phones. Or your dad did|It’s a tiny piece of a guitar waltz, written by Francisco Tárrega in 1902.|150|0|e1d1^F2^G2^c1B1D2E2B1A1^C2E2A6
-1|The Funeral March|Cartoons play it when somebody’s had it|Chopin wrote it in the 1830s, and it was played at his own funeral.|330|0|C4C3C1C4_E3D1D3C1C3B,1C6
+2|The Funeral March|Cartoons play it when somebody’s had it|Chopin wrote it in the 1830s, and it was played at his own funeral.|330|0|C4C3C1C4_E3D1D3C1C3B,1C6
 1|Away in a Manger|A Christmas carol|People used to say that Martin Luther wrote it. He didn’t. It’s American, from the 1880s.|270|0|c2c3_B1A2A3G1F2F2E2D2C4C2C3D1C2C2G2E2D2C2F2A4
 1|I Saw Three Ships|A Christmas carol|Three ships, sailing to Bethlehem, which is nowhere near the sea.|165|0|_E1_A2_A1_B2c1_e2c1_B2_d1c2_A1_A2c1_B2G1_E3
 1|The Holly and the Ivy|A Christmas carol|Cecil Sharp heard a woman singing it in Gloucestershire, and wrote it down.|250|0|G2G1G1G2e2d2B3G1G1G1G2e2d4d1c1B1A1G2B1B1E1E1D2G1A1B1c1B2A2G4
@@ -101,9 +101,9 @@ export const TUNES=`
 2|Bobby Shafto|A nursery rhyme, with silver buckles|He’s gone to sea, and he says he’ll come back and marry her.|200|0|_B1_B1_B1_e1d1f1d1_B1F1F1F1_B1A1c1A1F1_B1A1_B1_e1d1f1d1_B1c1_e1c1A1_B2_B2
 1|Glory, Glory, Hallelujah|Football crowds sing it, and so did American soldiers|It was a camp meeting song, then John Brown’s Body, and then the Battle Hymn of the Republic.|170|0|A1A2A1A2G1^F2A1d2e1^f2^f1^f2e1d3d2^c1B2B1B2^c1d2^c1d2B1A2B1A2^F1A5
 2|The Mexican Hat Dance|Sombreros|In Mexico it’s called the Jarabe Tapatío, and it’s their national dance.|160|0|e1^d1e1^c1c1^c1A1^G1A1E2z1^C1D1E1^F1^G1A1B1^c1d1B2z1d1^c1d1B1^A1B1^G1G1^G1E2
-2|The Tarantella|Italy, or at least its restaurants|People in southern Italy said that the dance cured a spider’s bite.|150|0|e2e1B2B1e2e1B3B2B1c2c1c1d1c1B3
-1|The Ride of the Valkyries|The helicopters in Apocalypse Now|Wagner wrote it for women on flying horses, who carry off dead heroes.|115|0|B3^F1B2d6B6d3B1d2^f6d6^f3d1^f2a6A6d3A1d2^f14
-2|Boléro|Torvill and Dean won Olympic gold to it, in 1984|Ravel’s drummer plays the same two bars for about a quarter of an hour.|200|0|c6B1c1d1c1B1A1c2c1A1c6B1c1A1G1E1F1G8
+3|The Tarantella|Italy, or at least its restaurants|People in southern Italy said that the dance cured a spider’s bite.|150|0|e2e1B2B1e2e1B3B2B1c2c1c1d1c1B3
+2|The Ride of the Valkyries|The helicopters in Apocalypse Now|Wagner wrote it for women on flying horses, who carry off dead heroes.|115|0|B3^F1B2d6B6d3B1d2^f6d6^f3d1^f2a6A6d3A1d2^f14
+3|Boléro|Torvill and Dean won Olympic gold to it, in 1984|Ravel’s drummer plays the same two bars for about a quarter of an hour.|200|0|c6B1c1d1c1B1A1c2c1A1c6B1c1A1G1E1F1G8
 `.trim().split('\n').map(t=>{ const [l,a,clue,about,ms,up,s]=t.split('|'); return {l:+l,a,clue:clue+'.',about,ms:+ms,up:+up,s,xmas:/Christmas/.test(clue+a)}; });
 const STEP={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 // a tune as [when, which note, how long], in seconds and semitones
