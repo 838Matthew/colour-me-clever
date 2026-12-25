@@ -1,0 +1,24 @@
+// The silly prizes. Everybody goes home with one.
+const n2=(n,one,more,num)=>n===1?one:more.replace('#',num(n));
+// won by doing something: [what for, some names for the prize, once, more than once]
+export const EARNED=[
+  ['neat',['The Golden Sock Drawer','The Alphabetical Spice Rack','The Perfectly Loaded Dishwasher','The Colour-Coded Bookshelf'],'Got all four in perfect order','Perfect order, # times'],
+  ['solo',['The Lone Wolf','The One Lit Window','The Only Umbrella in the Queue','The Secret Library Card'],'The only one who knew','The only one who knew, # times'],
+  ['near',['The Lucky Tape Measure','The Crystal Ball','The Seaweed of Prediction','The Finger in the Wind'],'Nearest with a wild guess','Nearest with a wild guess, # times'],
+  ['shout',['The Foghorn of the Year','The Town Crier’s Bell','The Quick Draw','The Early Bird, With Worm','The Megaphone of Merit'],'Shouted it first','Shouted it first, # times'],
+  ['splash',['The Bucket of Bravery','The Nerves of Steel Wool','The High Diving Board'],'Bet # and won it','Bet # and won it'],
+  ['spill',['The Mop of Regret','The Empty Piggy Bank','The Puddle of Honour'],'Bet # and lost the lot','Bet # and lost the lot'],
+  ['slip',['The Medal for Confidence','The Wrong Trousers Award','The Map Held Upside Down','The Sat Nav of Doom'],'Wrong, but so sure about it','Wrong # times, and sure every time'],
+  ['right',['The Steady Hand','The Quiet Achiever','The Sensible Shoes','The Tortoise, Not the Hare'],'One right, and kept calm','# right, without any fuss'],
+];
+export const cite=(z,n,num)=>n2(n,z[2],z[3],num).replace('#',num(n));
+// won by how the evening went: the test, some names, the reason. L is everybody, most paint first
+export const SHAPE=[
+  [(p,L)=>L.length>2&&p===L[1]&&L[0].coats-p.coats<=2,['The Nearly Trophy','The Photo Finish'],'A brushstroke away from the crown'],
+  [(p,L)=>L.length>2&&p===L[L.length-1]&&p.coats<L[L.length-2].coats,['The Economical Painter','The Saving It For Next Time','The Slow Burn'],'Used the least paint of anybody'],
+  [(p,L)=>p===L[0]&&L.length>1&&p.coats>=L[1].coats*2&&p.coats>4,['The Insufferable Tomorrow Award','The Swot’s Satchel'],'Twice as much paint as anybody else'],
+  [(p,L)=>L.some(x=>x!==p&&x.coats===p.coats),['The Matching Jumpers','The Great Minds Rosette'],'Finished dead level with somebody'],
+];
+// one for each piece
+export const PIECE={cherry:['The High Shelf Award','Could reach every answer. Got some of them down'],terry:['The Greenest Fingers','Kept everybody well watered'],clem:['The Zest in Show','Peeled off some lovely answers'],amber:['The Blue Light Award','Rushed to every question'],goldie:['The Just Right','Not too fast, not too slow'],lemmy:['The Sharp One','When life gave out questions, made lemonade'],lime:['The Limelight','Stood in it all evening'],olive:['The Please, Sir','Always wanted some more'],aqua:['The Bridge Builder','Carried the whole room over'],sky:['The Head in the Clouds','Lovely view from up there'],navy:['The Snappiest Answer','Never crossed a river without one'],vi:['The First Fiddle','Highly strung, and in tune'],rosie:['The Best Brew','Poured beautifully under pressure'],tickled:['The Giggle Cup','Laughed at every joke, including the bad ones'],maroon:['The Desert Island','Alone with those answers, and quite happy'],chess:['The Cunning Plan','Three moves ahead of the question'],umber:['The Dry Wit','Kept the rain off everybody'],coco:['The Hard Nut','Took some cracking'],jett:['The Window Seat','Flew through it. Still on yesterday’s time'],earl:['The Stiff Upper Lip','Remained calm at all times'],silver:['The Bright Side','Found something nice to say about every answer'],ivory:['The Long View','Watched it all from a great height']};
+export const KIND=[['The Thoughtful Frown','Looked very clever throughout'],['The Best Supporting Nod','Agreed with everybody'],['The Dry Paintbrush','Not a drop spilt all evening'],['The Biscuit Inspector','Kept a close eye on the snacks'],['The “I Knew That” Trophy','Knew it. Just didn’t say so'],['The Comfiest Chair','Never gave up their seat'],['The Diplomatic Silence','Could have won, and chose not to'],['The Loudest Whisper','Everybody heard the answer'],['The Tip of the Tongue','It was right there. All evening'],['The Second Helping','Has their priorities right'],['The Raised Eyebrow','Not convinced by any of it'],['The Good Sport','Clapped for everybody'],['The Reading Glasses','On their head the whole time'],['The Remote Control','Knew where it was'],['The Clean Cuffs','Not a spot of paint on them'],['The Beginner’s Luck','Claims never to have played before'],['The Rule Book','Would like to see where it says that'],['The Slow Clap','Very slow. Very warm'],['The Last Mince Pie','Saw it. Took it. No regrets'],['The Wooden Spoon','It’s a very nice spoon']];

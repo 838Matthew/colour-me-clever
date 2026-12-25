@@ -113,7 +113,7 @@ export class Stage{
   keep(a){ const s=this.shelf||(this.shelf={}); if(s[a.id]&&s[a.id]!==a) s[a.id].dispose(true); delete s[a.id]; s[a.id]=a; const ids=Object.keys(s); if(ids.length>12){ const o=s[ids[0]]; o.dispose(this.actors.some(x=>x.id===o.id)); delete s[ids[0]]; } }
   // carve these few before anybody asks for them, one at a time, so nothing hitches when they walk on
   ready(ids,more=[]){ const next=()=>{ if(document.hidden) return setTimeout(next,600); const id=ids.shift(); if(id){ if(!(this.shelf&&this.shelf[id])&&!this.actors.some(a=>a.id===id)){ const a=new Actor(id); a.coat(0); this.keep(a); this.r.compile(a.root,this.cam,this.scene); } } else { const f=more.shift(); if(!f) return; const g=f(this); if(g) this.r.compile(g,this.cam,this.scene); } setTimeout(next,140); }; setTimeout(next,140); }
-  clear(but){ [...this.actors].forEach(a=>a!==but&&this.remove(a)); this.noPots(); this.takeTin(); this.noPuppy(); this.blocks.clear(); this.board(0); this.benches([]); this.roomKey=null; this.wipe(); }
+  clear(but){ this.drama?.stop(); [...this.actors].forEach(a=>a!==but&&this.remove(a)); this.noPots(); this.takeTin(); this.noPuppy(); this.blocks.clear(); this.board(0); this.benches([]); this.roomKey=null; this.wipe(); }
   wipe(){ if(this.prints){ this.prints.count=0; this.pn=0; } }
   puppy(){ if(!this.jose) this.jose=new Jose(); this.jose.noel(festive()); if(!this.jose.on){ this.jose.on=true; this.scene.add(this.jose.root); } return this.jose; }
   // whoever j is, they've been in the paint: a print every few steps
@@ -194,12 +194,13 @@ export class Stage{
     const n=Math.max(1,Math.ceil(dt/.01)), all=[this.f.u,this.f.y,this.f.x,this.f.cx,this.dimS,this.spotY,...(this.tin?[this.tin.x,this.tin.y,this.tin.rock]:[])]; for(let i=0;i<n;i++) all.forEach(s=>s.step(dt/n));
     U.dim.value=Math.max(0,this.dimS.x); const sh=this.showS; if(sh.x!==sh.t){ sh.x=sh.t>sh.x?Math.min(sh.t,sh.x+dt/1.15):Math.max(sh.t,sh.x-dt/.7); U.show.value=sh.x<=0?0:.0001+sh.x*sh.x*(3-2*sh.x); if(sh.x<=0&&this.after){ const f=this.after; this.after=null; f(); } }
     this.actors.forEach(a=>{ a.update(dt); if(a.crown){ const c=a.crown; for(let i=0;i<n;i++) c.sp.step(dt/n); c.position.y=Math.max(-.03,c.sp.x)-.03; c.rotation.y+=dt*(c.sp.x>.05?7:0); } });
+    if(this.drama) this.drama.update(dt);
     if(this.fir?.g.parent&&!this.fir.update(dt,this.clock)) this.scene.remove(this.fir.g);
     if(this.merry){ const on=!!this.snowy; if(on||this.flakes?.g.parent){ const s=this.flakes||(this.flakes=new Snow()), a=this.world(0,this.H,-2), b=this.world(this.W,0,-2); if(!s.g.parent) this.scene.add(s.g); if(!s.update(dt,this.clock,on,[a.x,b.x,Math.max(0,a.y),b.y])) this.scene.remove(s.g); } }
     this.blocks.update(dt); this.pots.forEach(p=>p.update(dt)); if(this.jose&&this.jose.on) this.jose.update(dt);
     if(this.trail&&Math.abs(this.trail.j.x-this.trail.x)>.21){ const t=this.trail; t.x=t.j.x; t.side=-t.side; this.print(t.j.x,t.j.z,t.j.j.yaw.t,t.side); }
     if(this.tin){ const t=this.tin; t.g.position.set(t.x.x,t.y.x*.1,0); t.g.rotation.z=t.rock.x*.06-(t.x.v)*.012; t.top.rotation.z=-t.rock.x*.09; t.top.rotation.x=Math.sin(this.clock*2.2)*.010; if(t.leaving&&this.clock>t.leaving) this.takeTin(); }
-    const M=this._m||(this._m=new T.Matrix4()), Q=new T.Quaternion(), S=V3(0,0,0), P=V3(0,0,0); this.D.forEach((d,i)=>{ if(d.life>0){ if(!d.flat){ d.vy-=12*dt; d.x+=d.vx*dt; d.y+=d.vy*dt; d.z+=d.vz*dt; if(d.y<.012&&d.vy<0){ d.flat=.001; d.y=.006; } } else { d.flat=Math.min(1,d.flat+dt*9); d.life-=dt*.55; }
+    const M=this._m||(this._m=new T.Matrix4()), Q=new T.Quaternion(), S=V3(0,0,0), P=V3(0,0,0); this.D.forEach((d,i)=>{ if(d.life>0){ if(!d.flat){ d.vy-=12*dt; d.x+=d.vx*dt; d.y+=d.vy*dt; d.z+=d.vz*dt; if(this.drama?.k?.sea>d.y&&d.vy<0) d.life=0; else if(d.y<.012&&d.vy<0){ d.flat=.001; d.y=.006; } } else { d.flat=Math.min(1,d.flat+dt*9); d.life-=dt*.55; }
         const k=d.flat?1+d.flat*.9:1, f=d.life>.35?1:Math.max(0,d.life/.35), st=d.flat?1:1+Math.min(.8,Math.abs(d.vy)*.10); P.set(d.x,d.y,d.z); S.set(d.r*k*f,d.flat?d.r*.16*f:d.r*st,d.r*k*f); } else { P.set(0,-9,0); S.set(0,0,0); } M.compose(P,Q,S); this.drops.setMatrixAt(i,M); }); this.drops.instanceMatrix.needsUpdate=true;
     this.place(); this.onframe&&this.onframe(dt);
   }

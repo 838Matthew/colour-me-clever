@@ -55,13 +55,14 @@ document.addEventListener('visibilitychange',()=>document.hidden||awake());
 /* ------------------------------------------------------------------ screens: draw one, wait for its answer */
 let screenEl=null, spotOpt={};
 const BACK=Symbol('back'), backBtn='<button class="round glass press back" data-back data-snd="swap" aria-label="Back"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 3.5L6 10l6.5 6.5"/></svg></button>';
+let onEach=null; const onScreen=f=>onEach=f; // the big screen tells the phones what's on it
 function screen(cls,html,setup,{spot={},back=false}={}){
   awake(); return alive(new Promise(done=>{
     stage.dressSet(spot.set??null); stage.merry=festive(); stage.snowy=spot.set==='shop'||spot.set==='win'||/^home/.test(cls); if(!spot.fir) stage.noTree(); Voice.stop(); navi?.hide(); const old=screenEl; if(old){ old.classList.add('leave'); setTimeout(()=>old.remove(),190); }
-    const el=document.createElement('section'); el.className='screen '+cls; el.innerHTML=html; let over=false; if(back){ const top=$('.top',el); (top||el).insertAdjacentHTML('afterbegin',backBtn); if(!top) el.classList.add('backs'); } if(!/^home/.test(cls)) stepIn();
+    const el=document.createElement('section'); el.className='screen '+cls+(onEach&&!/\btv\b/.test(cls)?' tv':''); el.innerHTML=html; let over=false; if(back){ const top=$('.top',el); (top||el).insertAdjacentHTML('afterbegin',backBtn); if(!top) el.classList.add('backs'); } if(!/^home/.test(cls)) stepIn();
     const finish=v=>{ if(over) return; over=true; done(v); }; if(back) onTap($('[data-back]',el),()=>finish(BACK));
     const arrive=()=>{ if(el.classList.contains('leave')) return; screenEl=el; ui.append(el); [...el.children].forEach((c,i)=>{ if(!c.style.getPropertyValue('--i')) c.style.setProperty('--i',i); }); $$('.cascade>*',el).forEach((c,i)=>c.style.setProperty('--i',i+2)); $$('.press',el).forEach(b=>{ if(!$('.lit',b)) b.insertAdjacentHTML('afterbegin','<span class="lit"></span>'); });
-      spotOpt=spot; setup&&setup(el,finish); Voice.meet(el,!!spot.arrange); refit(); };
+      spotOpt=spot; setup&&setup(el,finish); onEach?.(el,cls); Voice.meet(el,!!spot.arrange); refit(); };
     screenEl=el; old?setTimeout(arrive,150):arrive();
     el.finish=finish;
   }));
@@ -139,6 +140,16 @@ async function nameThem(id,players,back=false){
   let n=name,k=2; while(used.has(n)) n=name+' '+k++; const all=store.get('names',[]).filter(x=>x!==n); if(!CAST.some(c=>c.name.startsWith(n))) store.set('names',[n,...all].slice(0,12)); return n;
 }
 
+// the quick way in: tap a piece each, all on one screen, and play. A piece's own name does until somebody gives a better one
+async function whoIsIn(){
+  const gang=store.get('gang',[]).filter(p=>castById[p.id]).slice(0,8), on=new Map(gang.map(p=>[p.id,p])), order=shuffle(CAST.map(c=>c.id)); stage.clear(); stage.dressSet(null); wash('sky');
+  return screen('pick wide whoin',`<h1 class="big">Who’s playing?</h1><p class="lede" data-l></p><div class="grid pieces">${[...on.keys(),...order.filter(i=>!on.has(i))].map(id=>`<button class="face press" style="--fc:${castById[id].c}" data-id="${id}" aria-pressed="false" aria-label="${castById[id].name}">${img(id)}<em></em></button>`).join('')}</div><button class="go press" data-ok><span></span></button>`,(el,done)=>{
+    const ok=$('[data-ok]',el), show=()=>{ $$('.face',el).forEach(f=>{ const p=on.get(f.dataset.id); f.setAttribute('aria-pressed',!!p); $('em',f).textContent=p?p.name:''; }); const n=on.size; ok.disabled=n<2; $('span:last-child',ok).textContent=n<2?(n?'One more, at least':'Pick a piece each'):`Play, ${n} of us`; $('[data-l]',el).textContent=n>=8?'That’s a full house.':'Tap a piece each. Eight at most.'; };
+    $$('.face',el).forEach(f=>onTap(f,()=>{ const id=f.dataset.id; if(on.has(id)) on.delete(id); else if(on.size<8){ const used=[...on.values()].map(p=>p.name), nm=castById[id].name.split(' ')[0]; on.set(id,{id,name:used.includes(nm)?castById[id].name:nm}); Sound.note([0,4,7,12,14,16,19,24][on.size-1]||0); } else { f.classList.add('shudder'); setTimeout(()=>f.classList.remove('shudder'),450); } show(); }));
+    onTap(ok,()=>{ const P=[...on.values()]; store.set('gang',P); done(P.map(p=>({...p,coats:0,goal:3}))); }); show();
+  },{spot:{arrange(){}},back:true});
+}
+
 // one more person: a piece, then a name. Back from the name is the pieces again, and back from the pieces is BACK
 async function addOne(players,title,live=null,start=null){ for(;;){ const c=await choosePiece(players,title,live,start,true); if(c===BACK) return BACK; const name=await nameThem(c.id,live?live.who():players,true); if(name!==BACK) return {...c,name}; start=c.id; if(live?.free) await live.free(); } }
 
@@ -178,7 +189,7 @@ async function chooseSubjects(){
   if(ok&&on.size){ subs.set([...on]); if(wheel&&!wheel.root.parent) wheel.load(subs.six()); } }
 const mostIn=mode=>TABLE[mode]?.max||(mode==='turns'?6:8);
 async function gather(mode,players=[],same=false){
-  const own=TABLE[mode]; let here=players.length>0; const keepUp=()=>{ store.set('setup',{mode,players:players.map(p=>({id:p.id,name:p.name,coats:0,goal:len}))}); store.set('on',Date.now()); }, party=mode!=='turns', pots=mode==='crew'||mode==='duel', min=own?own.min:mode==='crew'?1:2, max=mostIn(mode), [S,L]=own?[own.S,own.L]:pots?[8,14]:party?[5,10]:[3,6], key=own?'len.'+mode:pots?'lent':party?'lenp':'len', [quick,long]=own?[own.s,own.l]:pots?[['Small pot',`${S} measures`],['Big pot',`${L} measures`]]:[['Quick game',`${S} coats to win`],['Long game',`${L} coats to win`]]; let len=store.get(key,S), start=null;
+  const own=TABLE[mode]; let here=players.length>0; const keepUp=()=>{ store.set('setup',{mode,players:players.map(p=>({id:p.id,name:p.name,head:p.head,coats:0,goal:len}))}); store.set('on',Date.now()); }, party=mode!=='turns', pots=mode==='crew'||mode==='duel', min=own?own.min:mode==='crew'?1:2, max=mostIn(mode), [S,L]=own?[own.S,own.L]:pots?[8,14]:party?[5,10]:[3,6], key=own?'len.'+mode:pots?'lent':party?'lenp':'len', [quick,long]=own?[own.s,own.l]:pots?[['Small pot',`${S} measures`],['Big pot',`${L} measures`]]:[['Quick game',`${S} coats to win`],['Long game',`${L} coats to win`]]; let len=store.get(key,S), start=null;
   while(true){
     let id=players.length&&players[players.length-1].id, fresh=null; if(!here){ const c=await addOne(players,undefined,null,start); start=null;
       if(c===BACK){ if(players.length>=min){ here=true; continue; } if(!players.length) return BACK; start=players.pop().id; continue; }
@@ -186,35 +197,44 @@ async function gather(mode,players=[],same=false){
     if(players.length<min) continue;
     const spot=lineUp(players,{fills:players.map(()=>.36),under:!pots&&players.some(p=>wins.of(p.name))?54:34,set:'shop',keep:!!fresh}); players.forEach((p,i)=>p!==fresh&&setTimeout(()=>p.actor.wave(),(fresh?900:300)+i*160));
     const full=players.length>=max; wash(id);
-    const v=await screen('wide lineup',`<h1 class="big">${same?'Same people again?':full?'That’s a full house':'Anyone else?'}</h1><p class="lede out">Tap anyone to take them out.</p><div class="spot"></div>${roll(players,p=>pots||!wins.of(p.name)?'':`<small>${wins.of(p.name)===1?'1 win':wins.of(p.name)+' wins'}</small>`)}
+    const v=await screen('wide lineup',`<h1 class="big">${same?'Same people again?':full?'That’s a full house':'Anyone else?'}</h1><p class="lede out">Tap anyone to change things for them.</p><div class="spot"></div>${roll(players,p=>!pots&&p.head?'<small>Head start</small>':pots||!wins.of(p.name)?'':`<small>${wins.of(p.name)===1?'1 win':wins.of(p.name)+' wins'}</small>`)}
       ${own?'':`<button class="chip glass press which" data-subs>${PIE()}<span>${subs.label}</span></button>`}<div class="seg glass" style="--n:2;--at:${len===S?0:1}"><span class="thumb"></span><button class="press" data-l="${S}" aria-pressed="${len===S}">${tk}<span>${quick[0]}<small>${quick[1]}</small></span></button><button class="press" data-l="${L}" aria-pressed="${len===L}">${tk}<span>${long[0]}<small>${long[1]}</small></span></button></div>
       ${same?`<div class="row">${full?'':'<button class="alt glass press" data-v="add"><span>Add someone</span></button>'}<button class="alt glass press" data-v="fresh"><span>Different people</span></button></div>`:full?'':`<button class="alt glass press" data-v="add"><span>Add another player</span></button>`}<button class="go press" data-v="start"><span>${mode==='duel'?'Make the teams':pots?'Pick our paint':own?'Let’s play':party?'Start the quiz':'Start painting'}</span></button>`,(el,done)=>{
         $$('[data-l]',el).forEach(b=>onTap(b,()=>{ len=+b.dataset.l; store.set(key,len); $('.seg',el).style.setProperty('--at',len===S?0:1); $$('[data-l]',el).forEach(x=>x.setAttribute('aria-pressed',x===b)); }));
         $$('[data-v]',el).forEach(b=>onTap(b,()=>done(b.dataset.v))); { const w=$('[data-subs]',el); if(w) onTap(w,async()=>{ await chooseSubjects(); $('.pie',w).outerHTML=PIE(); $('span:last-child',w).textContent=subs.label; }); }
         onTap($('.spot',el),async e=>{ const w=stage.world(e.clientX,e.clientY), p=players.filter(p=>p.actor&&w.y>p.actor.floor-.5&&w.y<p.actor.floor+2.6).sort((a,b)=>Math.abs(a.actor.x-w.x)-Math.abs(b.actor.x-w.x))[0]; if(!p||Math.abs(p.actor.x-w.x)>.8) return; Sound.play('wood'); p.actor.jump(1);
-          const out=await sheet(`<h2>Take ${esc(p.name)} out?</h2><button class="go press" data-k="out"><span>Take ${esc(p.name)} out</span></button><button class="alt glass press" data-k=""><span>No, ${esc(p.name)} is playing</span></button>`,(s,close)=>$$('[data-k]',s).forEach(b=>onTap(b,()=>close(b.dataset.k)))); if(out!=='out'||!el.isConnected) return; players.splice(players.indexOf(p),1); done('less'); });
+          const out=await sheet(`<h2>${esc(p.name)}</h2>${pots?'':`<button class="alt glass press" data-k="head"><span>${p.head?'No head start, thanks':'Give them a head start'}</span></button>`}<button class="alt glass press" data-k="out"><span>Take ${esc(p.name)} out</span></button><button class="go press" data-k=""><span>Leave it as it is</span></button>`,(s,close)=>$$('[data-k]',s).forEach(b=>onTap(b,()=>close(b.dataset.k)))); if(out==='head'&&el.isConnected){ p.head=!p.head; Sound.play(p.head?'pour':'pick'); if(p.head) p.actor.happy(); done('less'); return; } if(out!=='out'||!el.isConnected) return; players.splice(players.indexOf(p),1); done('less'); });
       },{spot,back:true});
-    if(v===BACK){ if(players.length>1) store.set('gang',players.map(p=>({id:p.id,name:p.name}))); return BACK; } // the games again, with everybody remembered
+    if(v===BACK){ if(players.length>1) store.set('gang',players.map(p=>({id:p.id,name:p.name,head:p.head}))); return BACK; } // the games again, with everybody remembered
     if(v==='less') here=players.length>=min; if(v==='fresh'){ players.length=0; same=false; }
     if(v!=='start') continue;
-    store.set('gang',players.map(p=>({id:p.id,name:p.name})));
+    store.set('gang',players.map(p=>({id:p.id,name:p.name,head:p.head})));
     if(mode==='crew'){ const tone=await pickPaint(players,len,[],'Pick your<br>team’s paint',true); if(tone===BACK){ here=true; continue; } return Crew.fresh(mode,len,[{players,tone}]); }
     if(mode==='duel'){ let step=0, T=null, A, B; while(step>=0&&step<3){ if(!step){ stage.clear(); const r=await sides(players,T); if(r==='home') return leaveGame(), 'home'; if(r===BACK) step=-1; else { T=r; step=1; } } else if(step===1){ A=await pickPaint(T[0],len,[],'First team,<br>pick your paint',true); step=A===BACK?0:2; } else { B=await pickPaint(T[1],len,[A],'Second team,<br>pick your paint',true); step=B===BACK?1:3; } }
       if(step<0){ here=true; continue; } return Crew.fresh(mode,len,[{players:T[0],tone:A},{players:T[1],tone:B}]); }
     break;
   }
-  return players.map(p=>({id:p.id,name:p.name,coats:0,goal:len,...(party?{}:{treats:len===3?2:3,swaps:1,seen:[]})}));
+  return players.map(p=>({id:p.id,name:p.name,head:p.head,coats:own?0:headFor(p,len),goal:len,...(party?{}:{treats:len===3?2:3,swaps:1,seen:[]})}));
 }
 
 /* ------------------------------------------------------------------ questions: a bag you draw from, and nothing comes back until the bag is empty */
 const Bag={ used:new Set(store.get('used',[])),
   // Christmas questions when the switch is on, ordinary ones when it isn't. One of Today's five stays out of the quiz until its day is over
-  pool(c,xm=yule.on){ const now=five.today(); return BANK.filter(q=>q.c===c&&(xm?q.x&&!(DUE[q.id]>=now):!q.d)); },
+  pool(c,xm=yule.on){ const now=five.today(), dull=new Set(store.get('dull',[])), all=BANK.filter(q=>q.c===c&&(xm?q.x&&!(DUE[q.id]>=now):!q.d)), left=all.filter(q=>!dull.has(q.id)); return left.length||xm?left:all; },
   fresh(c,xm){ return this.pool(c,xm).filter(q=>!this.used.has(q.id)); },
   draw(c,l){ let from=this.fresh(c); if(!from.length&&yule.on) from=this.fresh(c,false); if(!from.length){ from=this.pool(c,false); from.forEach(q=>this.used.delete(q.id)); }
     const best=Math.min(...from.map(q=>Math.abs(q.l-l)*2+(q.l>l?1:0))), q=pick(from.filter(q=>Math.abs(q.l-l)*2+(q.l>l?1:0)===best)); this.used.add(q.id); store.set('used',[...this.used]); return q; },
   has(c,l){ return this.fresh(c).some(q=>q.l===l); } };
 const subs=new Subjects(store);
+
+/* ------------------------------------------------------------------ good question or dull one? One tap. A dull one never comes up on this phone again, and its subject comes up a bit less */
+const THUMB='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7.5 11.2 11 3.6c1.700 0 2.900 1.200 2.900 2.900v3.300h4.400c1.500 0 2.600 1.400 2.300 2.900l-1.200 5.600c-.3 1.300-1.400 2.200-2.700 2.200H7.500z"/><path d="M3.400 11.400h4.100v9.100H3.400z"/></svg>';
+const votes=()=>`<span class="votes"><button class="vote press" data-vote="1" aria-label="Good question" aria-pressed="false">${THUMB}</button><button class="vote press down" data-vote="-1" aria-label="Dull question" aria-pressed="false">${THUMB}</button></span>`;
+function voteOn(el,q){ const B=$$('[data-vote]',el), src=$('.src',el); let was=0; B.forEach(b=>onTap(b,()=>{ const v=+b.dataset.vote===was?0:+b.dataset.vote, taste=store.get('taste',{}), dull=store.get('dull',[]).filter(i=>i!==q.id); taste[q.c]=(taste[q.c]||0)+v-was; if(v<0) dull.push(q.id); store.set('taste',taste); store.set('dull',dull); was=v; B.forEach(x=>x.setAttribute('aria-pressed',+x.dataset.vote===v)); if(src) src.textContent=v>0?'Glad you liked it. More like that.':v<0?'Fair enough. You won’t see that one again.':`Checked against ${q.src}.`; })); }
+// subjects in a random order, the ones people have liked more likely to be near the front
+const byTaste=l=>{ const t=store.get('taste',{}); return l.map(c=>[Math.random()+Math.max(-.6,Math.min(.6,(t[c]||0)*.08)),c]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]); };
+// a head start, for anybody who'd like one: a fifth of the way there before you begin, and easier questions when it's your turn
+const headFor=(p,goal)=>p.head?Math.max(1,Math.round(goal*.2)):0;
 const levelOf=p=>Math.min(3,Math.floor(p.coats/p.goal*3)+1);
 
 /* ------------------------------------------------------------------ a turn */
@@ -287,7 +307,7 @@ function closeUp(el){ const kids=[...$$('.ans',el),$('.q',el)], was=new Map(kids
 /* right or wrong */
 async function takeTurn(p,G){
   wash(p.id); await handover(p,G);
-  const c=await subject(p,G); let lvl=levelOf(p), q, r;
+  const c=await subject(p,G); let lvl=Math.max(1,levelOf(p)-(p.head?1:0)), q, r;
   do{ q=Bag.draw(c,lvl); r=await ask(p,q,G); } while(r.swap);
   let winner=null;
   if(r.ok) winner=p; else winner=await steal(p,q,r,G);
@@ -328,7 +348,7 @@ async function paintUp(w,p,G,{from,to,say}){ // into the tin
 }
 async function story(p,q,winner,G){
   const w=winner||p, a=w.actor, own=!G.five&&!G.crew, nxt=own?G.after(p):p, over=!nxt, gift=own&&!over&&!winner&&p.missed>=2; if(!winner&&p.actor.x<-1){ stage.actors.filter(x=>x!==p.actor).forEach(x=>stage.remove(x)); wash(p.tone||p.id); p.actor.leap(0,0,{t:.5,up:.8,then:()=>p.actor.idle('calm')}); } if(winner) a.set({}); if(gift){ p.missed=0; p.treats++; }
-  await screen('tale',`${topOf(q,G,w)}<div class="spot"></div><h1 class="big" data-a>${esc(q.o[0])}</h1><div class="story glass"><p class="lede">${esc(q.s)}</p><p class="src">Checked against ${esc(q.src)}. <button class="flag" data-flag>Think it’s wrong?</button></p></div>${gift?`<p class="lede gift">Bad luck twice running. Jose has brought ${esc(p.name)} an extra hint.</p>`:''}<button class="go press" data-ok><span>${G.five?G.five.next:G.crew?G.next:over?'See who won':`Pass to ${esc(nxt.name)}`}</span></button>`,(el,done)=>{ const h=$('[data-a]',el); let s=parseFloat(getComputedStyle(h).fontSize); while((h.clientHeight>innerHeight*.17||h.scrollWidth>h.clientWidth+1||$('.spot',el).clientHeight<120)&&s>24){ s-=2; h.style.fontSize=s+'px'; } onTap($('[data-ok]',el),()=>done()); onTap($('.spot',el),()=>{ Sound.play('wood'); a.spin(1); }); if(gift){ const j=stage.puppy(), e=epoch; j.x=-3; j.z=.6; j.y=0; j.note.visible=true; j.wear(castById[p.id].c); setTimeout(()=>{ if(!j.on||e!==epoch) return; Sound.play('paws'); j.goTo(-.86,.6,2.1,()=>{ j.sit(.5); j.note.visible=false; j.please(); Sound.play('bark'); a.happy(); }); },900); } const fl=$('[data-flag]',el); onTap(fl,()=>{ const f=store.get('flags',[]); if(!f.includes(q.id)) store.set('flags',[...f,q.id]); fl.replaceWith('Noted, thank you.'); }); },{spot:{tall:2.7,wide:2,set:q.c}});
+  await screen('tale',`${topOf(q,G,w)}<div class="spot"></div><h1 class="big" data-a>${esc(q.o[0])}</h1><div class="story glass"><p class="lede">${esc(q.s)}</p><p class="src">Checked against ${esc(q.src)}. <button class="flag" data-flag>Think it’s wrong?</button></p>${q.id?votes():''}</div>${gift?`<p class="lede gift">Bad luck twice running. Jose has brought ${esc(p.name)} an extra hint.</p>`:''}<button class="go press" data-ok><span>${G.five?G.five.next:G.crew?G.next:over?'See who won':`Pass to ${esc(nxt.name)}`}</span></button>`,(el,done)=>{ const h=$('[data-a]',el); let s=parseFloat(getComputedStyle(h).fontSize); while((h.clientHeight>innerHeight*.17||h.scrollWidth>h.clientWidth+1||$('.spot',el).clientHeight<120)&&s>24){ s-=2; h.style.fontSize=s+'px'; } onTap($('[data-ok]',el),()=>done()); onTap($('.spot',el),()=>{ Sound.play('wood'); a.spin(1); }); if(gift){ const j=stage.puppy(), e=epoch; j.x=-3; j.z=.6; j.y=0; j.note.visible=true; j.wear(castById[p.id].c); setTimeout(()=>{ if(!j.on||e!==epoch) return; Sound.play('paws'); j.goTo(-.86,.6,2.1,()=>{ j.sit(.5); j.note.visible=false; j.please(); Sound.play('bark'); a.happy(); }); },900); } const fl=$('[data-flag]',el); onTap(fl,()=>{ const f=store.get('flags',[]); if(!f.includes(q.id)) store.set('flags',[...f,q.id]); fl.replaceWith('Noted, thank you.'); }); voteOn(el,q); },{spot:{tall:2.7,wide:2,set:q.c}});
 }
 async function standings(G,round){
   const lead=G.leader(), order=[...G.players].sort((a,b)=>b.coats-a.coats), spot=lineUp(order,{under:64,set:'shop'}); // whoever is winning gets the top shelf
@@ -441,7 +461,7 @@ const list=n=>n.join(', ').replace(/, ([^,]*)$/,' and $1');
 class Party{
   constructor(s){ Object.assign(this,{n:0,cats:[],tied:null,winner:null},s); }
   static fresh(players,mode){ return new Party({players,mode}); }
-  again(){ return Party.fresh(this.players.map(p=>({id:p.id,name:p.name,coats:0,goal:p.goal})),this.mode); }
+  again(){ return Party.fresh(this.players.map(p=>({id:p.id,name:p.name,head:p.head,coats:headFor(p,p.goal),goal:p.goal})),this.mode); }
   leader(){ return Game.prototype.leader.call(this); }
   save(){ store.set('game',{mode:this.mode,n:this.n,cats:this.cats,tied:this.tied,players:this.players.map(({actor,...p})=>p)}); }
   async play(){
@@ -464,7 +484,7 @@ class Party{
   }
   mark(q,order,who){
     const n=order.findIndex(o=>o.ok)+1, on=new Set(), spot=lineUp(who,{under:8,set:q.c});
-    return screen('tale marking',`<div class="top"><span class="tag">The answer is number ${n}</span>${pauseBtn}</div><div class="spot"></div><h1 class="big" data-a>${esc(q.o[0])}</h1><div class="story glass"><p class="lede">${esc(q.s)}</p><p class="src">Checked against ${esc(q.src)}.</p></div><h2>Who held up ${n}?</h2><div class="crowd n${who.length}">${who.map(p=>`<button class="press" data-p="${p.id}" aria-pressed="false"><span class="face" style="--fc:${castById[p.id].c}">${img(p.id)}</span><em>${esc(p.name)}</em></button>`).join('')}</div><button class="go press" data-ok><span>Nobody did</span></button>`,(el,done)=>{ $$('.crowd em',el).forEach(t=>{ let k=parseFloat(getComputedStyle(t).fontSize); while(t.scrollWidth>t.clientWidth&&k>11.5){ k-=.5; t.style.fontSize=k+'px'; } });
+    return screen('tale marking',`<div class="top"><span class="tag">The answer is number ${n}</span>${pauseBtn}</div><div class="spot"></div><h1 class="big" data-a>${esc(q.o[0])}</h1><div class="story glass">${q.s?`<p class="lede">${esc(q.s)}</p>`:''}${q.src?`<p class="src">Checked against ${esc(q.src)}.</p>`:''}${q.id?votes():''}</div><h2>Who held up ${n}?</h2><div class="crowd n${who.length}">${who.map(p=>`<button class="press" data-p="${p.id}" aria-pressed="false"><span class="face" style="--fc:${castById[p.id].c}">${img(p.id)}</span><em>${esc(p.name)}</em></button>`).join('')}</div><button class="go press" data-ok><span>Nobody did</span></button>`,(el,done)=>{ voteOn(el,q); $$('.crowd em',el).forEach(t=>{ let k=parseFloat(getComputedStyle(t).fontSize); while(t.scrollWidth>t.clientWidth&&k>11.5){ k-=.5; t.style.fontSize=k+'px'; } });
       if(spills(el)||$('.spot',el).clientHeight<120){ el.classList.add('tight'); stage.clear(); stage.dressSet(null); if(spills(el)) el.classList.add('tighter'); } const lab=$('[data-ok] span:last-child',el); $$('[data-p]',el).forEach(b=>onTap(b,()=>{ const id=b.dataset.p, p=who.find(x=>x.id===id); on.has(id)?on.delete(id):on.add(id); b.setAttribute('aria-pressed',on.has(id)); on.has(id)?p.actor.happy():p.actor.idle(); on.has(id)&&Sound.note([0,4,7,12,14,16,19,24][on.size-1]||0); lab.textContent=!on.size?'Nobody did':on.size===who.length?'Everyone did':on.size===1?`Only ${p&&who.find(x=>on.has(x.id)).name}`:`These ${['','','two','three','four','five','six','seven'][on.size]}`; }));
       onTap($('[data-ok]',el),()=>done(who.filter(p=>on.has(p.id))));
     },{spot});
@@ -479,7 +499,7 @@ class Party{
     P.forEach(p=>delete p.was);
   }
 }
-Game.prototype.again=function(){ return Game.fresh(this.players.slice(1).concat(this.players[0]).map(p=>({id:p.id,name:p.name,coats:0,goal:p.goal,treats:p.goal===3?2:3,swaps:1,seen:p.seen}))); };
+Game.prototype.again=function(){ return Game.fresh(this.players.slice(1).concat(this.players[0]).map(p=>({id:p.id,name:p.name,head:p.head,coats:headFor(p,p.goal),goal:p.goal,treats:p.goal===3?2:3,swaps:1,seen:p.seen}))); };
 const whole=s=>{ const P=s.players||(s.teams||[]).flatMap(t=>t.players||[]); return P.length>0&&P.every(p=>castById[p.id])&&(!s.mode||!!TABLE[s.mode]||['turns','master','screen','crew','duel'].includes(s.mode)); }; // a saved game from an older copy, or half written, is dropped rather than opened
 const revive=s=>TABLE[s.mode]?new Room(s):s.mode==='crew'||s.mode==='duel'?new Crew(s):s.mode&&s.mode!=='turns'?new Party(s):new Game(s);
 const when=(ms,f)=>{ const e=epoch; setTimeout(()=>{ if(e===epoch) f(); },ms); };
@@ -490,8 +510,8 @@ async function navidog(){ if(!festive()||reduced||document.hidden||navi?.pop||Da
   try{ navi=navi||await new m.Guide(document.body,false,true).ready(); }catch{ return; } await wait(120); if(!home()) return; const W=innerWidth, H=innerHeight, side=Math.random()<.5?-1:1, S=Math.min(W*.78,H*.46,520), c=m.carol({top:H*.20,size:Math.min(W/5.2,H*.15,176)});
   navi.peek(side,{y:H*.60+S*.66,S,on:c.on,after:()=>c.end()}); }
 const {home,chooseGame}=makeFront({BACK,navidog,$,$$,esc,shuffle,pick,store,stage,Sound,screen,onTap,wash,mix,doze,closeBtn,reduced,yule,five,family,live,split,canKeep,keepIt}); // the coats of paint, and the fan of cards
-const Phones=makePhones({BACK,addOne,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,setSpot,onTap,sheet,points,tally,wash,img,castById,pauseBtn,closeBtn,Bag,SUBJECTS,subs,fit,when,choosePiece,nameThem,chooseMode,lineUp,roll,room,pickPaint,paintRight,finale,sizeQ,closeUp,tk,copy,haptic,list,family,reduced,bump:()=>{ epoch++; stage.dim(0); }});
-const {Room}=makeParty({BACK,festive,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,tally,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk});
+const Phones=makePhones({BACK,onScreen,CAST,freshShow:P=>new Room({mode:'show',len:3,players:P}),oldShow:s=>new Room(s),addOne,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,setSpot,onTap,sheet,points,tally,wash,img,castById,pauseBtn,closeBtn,Bag,SUBJECTS,subs,fit,when,choosePiece,nameThem,chooseMode,lineUp,roll,room,pickPaint,paintRight,finale,sizeQ,closeUp,tk,copy,haptic,list,family,reduced,bump:()=>{ epoch++; stage.dim(0); }});
+const {Room}=makeParty({BACK,festive,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,tally,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,CAST,byTaste,votes,voteOn,sizeQ,Bag,BANK,SUBJECTS,hue,mark:(G,q,o,who)=>Party.prototype.mark.call(G,q,o,who)});
 async function main(){
   Sound.set(store.get('sound',true)); Voice.init({on:store.get('voice',false),put:v=>store.set('voice',v),tell:()=>{ $$('.hear').forEach(b=>b.remove()); note('This phone can’t read out here.'); }}); addEventListener('click',()=>Voice.wake(),true); { const s=store.get('game',null); if(s&&!whole(s)) store.del('game'); } let first=true, slips=0; const back=Date.now()-store.get('on',0)<18e5; let came=null, results=false; try{ came=live&&split((new URLSearchParams(location.search).get('j')||'').toLowerCase()); const at=new URLSearchParams(location.search), app=live&&at.get('app'), f=live&&at.get('f'); if(app) takeOn(app,at.get('me')); if(f&&family.join(f)&&!app) results=true; const [g]=live&&at.get('s')&&!app?five.read('cmc-'+at.get('s')):[]; if(g){ five.take(g.day,g.e); if(!five.list(g.day).some(e=>e.own&&e.id===g.e.id&&e.name===g.e.name)) store.set('from',{day:g.day,id:g.e.id,name:g.e.name}); results=true; } if(came||f||app||g) history.replaceState(null,'',location.pathname); handOn(); setInterval(handOn,2500); }catch{}
     const inRoom=live&&store.get('room',null); let again=came&&!(back&&inRoom&&inRoom.code===came.hue+came.n)?'join':back&&inRoom?'back':back&&store.get('game',null)?'play':back&&store.get('setup',null)?'setup':results?'five':null; // the page was reloaded in the middle of something: go straight back to it
@@ -501,8 +521,8 @@ async function main(){
     const phones=async(...a)=>{ if(await Promise.race([Phones.phones(...a),left])===BACK&&v==='new') again='new'; if(Phones.inside()) Phones.quit(); epoch++; stage.dim(0); leaveGame=null; store.del('on'); };
     if(v==='join'){ await phones(came.hue+came.n); continue; } if(v==='back'){ await phones(null,store.get('room',null)); continue; }
     if(v==='five'){ await Promise.race([todaysFive(),left]); leaveGame=null; continue; }
-    if(v==='play'&&store.get('game',null)) g=revive(store.get('game')); else { const was=v==='setup'?store.get('setup',null):null; let mode=was?was.mode:v==='party'?await chooseGame(PLAYS,'Which party game?'):v==='live'?'live':await chooseGame(); if(mode===BACK){ leaveGame=null; continue; } if(mode==='live'){ await phones(); continue; } store.del('game'); const gang=was?[]:store.get('gang',[]).filter(p=>castById[p.id]), same=gang.length>1&&gang.length<=mostIn(mode); const ps=await Promise.race([gather(mode,was?was.players:same?gang:[],same),left]); store.del('setup'); if(ps==='home') continue; if(ps===BACK){ again=TABLE[mode]?'party':'new'; continue; } g=mode==='turns'?Game.fresh(ps):TABLE[mode]?Room.fresh(ps,mode):Array.isArray(ps)?Party.fresh(ps,mode):ps; }
-    try{ while(g){ const r=await Promise.race([g.play(),left]); if(r===BACK) again='party'; g=r==='again'?g.again():null; } }
+    if(v==='just'){ const ps=await Promise.race([whoIsIn(),left]); if(ps==='home'||ps===BACK){ leaveGame=null; continue; } g=Room.fresh(ps,'show'); g.just=true; } else if(v==='play'&&store.get('game',null)) g=revive(store.get('game')); else { const was=v==='setup'?store.get('setup',null):null; let mode=was?was.mode:v==='party'?await chooseGame(PLAYS,'Which party game?'):v==='live'?'live':await chooseGame(); if(mode===BACK){ leaveGame=null; continue; } if(mode==='live'||mode==='big'){ await phones(null,null,mode==='big'); continue; } store.del('game'); const gang=was?[]:store.get('gang',[]).filter(p=>castById[p.id]), same=gang.length>1&&gang.length<=mostIn(mode); const ps=await Promise.race([gather(mode,was?was.players:same?gang:[],same),left]); store.del('setup'); if(ps==='home') continue; if(ps===BACK){ again=TABLE[mode]&&mode!=='show'?'party':'new'; continue; } g=mode==='turns'?Game.fresh(ps):TABLE[mode]?Room.fresh(ps,mode):Array.isArray(ps)?Party.fresh(ps,mode):ps; }
+    try{ while(g){ const r=await Promise.race([g.play(),left]); if(r===BACK) again=g.mode==='show'?'new':'party'; g=r==='again'?g.again():null; } }
     catch(e){ console.error(e); epoch++; stage.dim(0); if(++slips>1) store.del('game'); } // something broke: home, with the game still there to carry on. Twice, and it’s let go
     leaveGame=null; store.del('on');
   }

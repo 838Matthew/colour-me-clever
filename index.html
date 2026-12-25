@@ -20,6 +20,10 @@
 <main id="ui"></main>
 <div id="sheet" hidden></div>
 <div id="turn"><img src="img/f-lemmy.webp" alt=""><p>Turn your phone upright</p></div>
-<script type="module" src="js/app.js"></script>
+<script>
+// a TV stick or an old tablet may have no way of drawing the game. Say so, plainly, instead of showing nothing
+(function(){ var ok=false; try{ ok=!!document.createElement('canvas').getContext('webgl2')&&'noModule' in document.createElement('script'); }catch(e){}
+if(!ok) document.getElementById('ui').innerHTML='<div class="cannot"><img src="img/f-lemmy.webp" alt=""><h1>This screen can’t draw the game</h1><p>Open it on an iPad, a laptop or a phone, and share that screen to the TV.</p></div>'; else{ var m=document.createElement('script'); m.type='module'; m.src='js/app.js'; document.body.appendChild(m); } })();
+</script>
 </body>
 </html>

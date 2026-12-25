@@ -9,6 +9,8 @@ const ink=k=>({id:'coat-'+k,c:INK[k][0],deep:INK[k][1],on:'#FFFFFF'});
 
 /* the paint cards: [key, colour, words on it, picture, name, one line, how many, what you need] */
 export const QUIZ=[
+  ['show','#D01F6E','#FFFFFF','show','Pick your rounds','Music, places, puns, picture puzzles. You choose the evening.','2 to 8','One screen'],
+  ['big','#1668EE','#FFFFFF','big','The Big Picture','The game’s on the TV, and every phone is a buzzer. Two teams or more.','2 to 8','A TV and phones'],
   ['turns','#FFC20A','#2B2000','turns','Take turns','Pass the phone round. Get it right and you’re painted a coat.','2 to 6','One phone'],
   ['master','#E3217B','#FFFFFF','master','Quiz master','One of you reads the questions out. Everybody else answers.','2 to 8','One phone'],
   ['screen','#F4560F','#FFFFFF','once','Everybody at once','Stand the screen where you can all see it. Everybody answers.','2 to 8','One screen'],
@@ -16,6 +18,11 @@ export const QUIZ=[
   ['duel','#6A2CE0','#FFFFFF','duel','Two teams','A pot each. The first one filled to the brim wins.','2 to 8','One phone'],
 ];
 export const PLAYS=[
+  ['scene','#C2185B','#FFFFFF','scene','Making a Scene','The cast overacts a famous story. Shout out what it is.','2 to 8','One phone'],
+  ['film','#0A6CC4','#FFFFFF','film','Wooden Acting','The cast does the movies, badly. Name the film.','2 to 8','One phone'],
+  ['acts','#0B7F62','#FFFFFF','acts','So to Speak','They act out a saying, far too literally. What is it?','2 to 8','One phone'],
+  ['under','#1F7A8C','#FFFFFF','under','Under the Paint','A famous picture, covered in wet paint. Name it before it runs off.','2 to 8','One phone'],
+  ['tune','#B3261E','#FFFFFF','tune','Rings a Bell','The cast plays a tune, a few notes at a time. Name it.','2 to 8','One phone'],
   ['act','#6A2CE0','#FFFFFF','act','Act it, hum it, say it','Charades and more. You get a minute.','2 to 8','One phone'],
   ['who','#FFC20A','#2B2000','who','Who am I?','Everybody knows but you. Ask twenty questions, yes or no.','2 to 8','One phone'],
   ['know','#1668EE','#FFFFFF','know','True Colours','Pick one in secret. Can everybody else guess which?','2 to 8','One phone'],
@@ -41,7 +48,7 @@ export function makeFront(K){
     const L=[ ['quiz',away?'back':saved?'play':'new','navy',away?`Back to<br>${away.say}`:saved?'Carry on<br>your game':'Play<br>the quiz',busy?'Right where you left it':yule.on?'With Christmas questions':'Take turns, or play in teams'],
       ['party','party','lemmy','Party<br>games',yule.on?'With Christmas cards':'Charades, guess who and more'], ['five','five','rosie','Today’s<br>five',day?`${day} questions`:'Same five for everybody'],
       ...(live?[['live','live','sky','A phone<br>each','Everybody plays at once']]:[]) ], keep=canKeep()&&!busy;
-    const v=await screen(`home h${L.length}${keep?' keeps':''}`,`<div class="spot"></div><div class="layers"><img class="run first" src="img/run-top.webp" alt="" draggable="false">${L.map(([k,v,who,t,s],i)=>`<div class="layer" data-k="${k}" style="--k:${INK[k][0]};--d:${INK[k][1]};--n:${i};z-index:${9-i}"><i class="fill"></i><div class="clip"><img class="toy ${who}" src="img/h-${who}.webp" alt="" draggable="false"></div><button class="hit press" data-v="${v}"><span class="say"><b>${t}</b><small>${s}</small></span></button>${k==='quiz'&&busy?'<button class="chip glass press" data-v="new"><span>New game</span></button>':''}${i<L.length-1||keep?`<img class="run" src="img/run-${k}.webp" alt="" draggable="false">`:''}</div>`).join('')}${keep?`<div class="layer slim" style="--k:${INK.keep[0]};--d:${INK.keep[1]};--n:${L.length};z-index:${9-L.length}"><i class="fill"></i><button class="hit press" data-keep><span class="say"><b>Keep it on your phone</b></span></button></div>`:''}</div>`,(el,done)=>{
+    const v=await screen(`home h${L.length}${keep?' keeps':''}`,`<div class="spot"></div><div class="layers"><img class="run first" src="img/run-top.webp" alt="" draggable="false">${L.map(([k,v,who,t,s],i)=>`<div class="layer" data-k="${k}" style="--k:${INK[k][0]};--d:${INK[k][1]};--n:${i};z-index:${9-i}"><i class="fill"></i><div class="clip"><img class="toy ${who}" src="img/h-${who}.webp" alt="" draggable="false"></div><button class="hit press" data-v="${v}"><span class="say"><b>${t}</b><small>${s}</small></span></button>${k==='quiz'?`<button class="chip glass press" data-v="${busy?'new':'just'}"><span>${busy?'New game':'Just play'}</span></button>`:''}${i<L.length-1||keep?`<img class="run" src="img/run-${k}.webp" alt="" draggable="false">`:''}</div>`).join('')}${keep?`<div class="layer slim" style="--k:${INK.keep[0]};--d:${INK.keep[1]};--n:${L.length};z-index:${9-L.length}"><i class="fill"></i><button class="hit press" data-keep><span class="say"><b>Keep it on your phone</b></span></button></div>`:''}</div>`,(el,done)=>{
       let going=false; $$('[data-v]',el).forEach(b=>onTap(b,()=>{ if(going) return; going=true; const lay=b.closest('.layer'); flood(lay,()=>done(b.dataset.v)); })); const kb=$('[data-keep]',el); if(kb) onTap(kb,keepIt);
       const say=$('[data-k=five] small',el), tell=()=>{ const l=five.list(five.today()), n=l.filter(e=>!e.own).length; if(!el.isConnected||!n||l.some(e=>e.own)) return; say.textContent=n===1?'Somebody has played already':`${n} have played already`; }; tell(); family.sync(6e4).then(tell);
       const spot=$('.spot',el); onTap(spot,e=>{ const w=stage.world(e.clientX,e.clientY); if(actor&&Math.abs(w.x-actor.x)<.65&&w.y<2.4){ Sound.play('wood'); pick([()=>actor.spin(),()=>actor.happy(),()=>actor.cheer(),()=>actor.dance()])(); } else { const k=logo.hit(w); if(k>=0){ Sound.play('letter',k); logo.nudge(k); } } });
@@ -76,17 +83,17 @@ export function makeFront(K){
     if(!reduced){ p=start-1.9; v=0; near=-1; go(); } // dealt in from the side
     return {to,by:d=>to(goal+d),at:()=>clamp(Math.round(goal),0,n-1),end(){ ro.disconnect(); cancelAnimationFrame(raf); }};
   }
-  async function chooseGame(list=QUIZ,title='How shall we play?'){
-    const from=Math.max(0,list.findIndex(l=>l[0]===store.get('chose.'+(list===QUIZ?'quiz':'party'),''))); let F=null, keys=null; stage.clear();
+  async function chooseGame(list=live?QUIZ:QUIZ.filter(q=>q[0]!=='big'),title='How shall we play?'){
+    const from=Math.max(0,list.findIndex(l=>l[0]===store.get('chose.'+(list!==PLAYS?'quiz':'party'),''))); let F=null, keys=null; stage.clear();
     const bg=k=>{ const c=list[k][1]==='#FFC20A'?'#F07A00':list[k][1]; return {id:'card-'+k,c:mix(c,'#0B0420',.34),deep:mix(c,'#050110',.76),on:'#FFFFFF'}; };
     wash(bg(from),{quiet:true});
-    const v=await screen('fanned',`<div class="top">${yuleSwitch(yule,list===QUIZ?'Christmas questions':'Christmas cards')||`<span class="tag">${title}</span>`}</div><div class="fan ${yule.on?'strung':''}" role="group" aria-roledescription="carousel" aria-label="${title}">${yule.here?'<div class="bulbs" aria-hidden="true"></div>':''}${list.map(([k,c,o,art,t,s,n,ph])=>`<article class="swatch" style="--k:${c}" aria-label="${t}"><div class="col"></div><img class="art" src="img/t-${art}.webp" alt="" draggable="false"><div class="lab"><h2>${t}</h2><p>${s}</p><p class="facts"><span>${PEOPLE}${n}</span><span>${PHONE}${ph}</span></p></div></article>`).join('')}</div>
+    const v=await screen('fanned',`<div class="top">${yuleSwitch(yule,list!==PLAYS?'Christmas questions':'Christmas cards')||`<span class="tag">${title}</span>`}</div><div class="fan ${yule.on?'strung':''}" role="group" aria-roledescription="carousel" aria-label="${title}">${yule.here?'<div class="bulbs" aria-hidden="true"></div>':''}${list.map(([k,c,o,art,t,s,n,ph])=>`<article class="swatch" style="--k:${c}" aria-label="${t}"><div class="col"></div><img class="art" src="img/t-${art}.webp" alt="" draggable="false"><div class="lab"><h2>${t}</h2><p>${s}</p><p class="facts"><span>${PEOPLE}${n}</span><span>${PHONE}${ph}</span></p></div></article>`).join('')}</div>
       <div class="dabs"><button class="press" data-by="-1" aria-label="The one before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>${list.map((l,i)=>`<button class="daub" data-i="${i}" style="--k:${l[1]}" aria-label="${l[4]}"><i></i></button>`).join('')}<button class="press" data-by="1" aria-label="The next one"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
       <button class="go press" data-go><span>Play this</span></button>`,(el,done)=>{
         const sw=$('[data-yule]',el); if(sw) onTap(sw,()=>{ yule.set(!yule.on); sw.setAttribute('aria-checked',yule.on); $('.fan',el).classList.toggle('strung',yule.on); Sound.play(yule.on?'bells':'peg',1); });
         const go=$('[data-go]',el), dabs=$$('.daub',el), [back,on]=$$('[data-by]',el); let over=false;
         const turn=(k,quiet)=>{ if(over) return; wash(bg(k),{quiet:true,time:.6}); dabs.forEach((d,i)=>d.setAttribute('aria-current',i===k)); back.disabled=k===0; on.disabled=k===list.length-1; if(!quiet) Sound.play('peg',1); };
-        const open=k=>{ if(over) return; over=true; store.set('chose.'+(list===QUIZ?'quiz':'party'),list[k][0]); const c=$$('.swatch',el)[k]; el.classList.add('chosen'); c.classList.add('it'); Sound.play('lock'); setTimeout(()=>done(list[k][0]),reduced?60:380); };
+        const open=k=>{ if(over) return; over=true; store.set('chose.'+(list!==PLAYS?'quiz':'party'),list[k][0]); const c=$$('.swatch',el)[k]; el.classList.add('chosen'); c.classList.add('it'); Sound.play('lock'); setTimeout(()=>done(list[k][0]),reduced?60:380); };
         F=fan($('.fan',el),list.length,{start:from,turn,open}); onTap(go,()=>open(F.at())); onTap(back,()=>F.by(-1)); onTap(on,()=>F.by(1)); dabs.forEach((d,i)=>onTap(d,()=>F.to(i)));
         keys=e=>{ if(e.key==='ArrowRight') F.by(1); else if(e.key==='ArrowLeft') F.by(-1); else if(e.key==='Enter'&&document.activeElement===document.body) open(F.at()); }; addEventListener('keydown',keys);
       },{spot:{set:'paint'},back:true});

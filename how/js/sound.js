@@ -1,4 +1,5 @@
-// Everything you hear is a recording: a concert marimba, blocks of wood, a tin, a dog, something thick being fallen into.
+// Everything you hear, apart from the buzzers, is a recording: a concert marimba, blocks of wood, a tin, a dog, something thick being fallen into.
+import { buzz } from './buzzers.js';
 // The tunes are played live on the marimba, and every piece has its own key, so each player sounds like themselves.
 const FILES=['tap','knock','land','lock','whoosh','splash','out','tin','ting','bark','paws','fall','cards','pour','clap','snap'], BARS=[41,48,55,59,65,72,79,83,89,96];
 let ctx=null, bus=null, room=null, raw={}, buf={}, busy={};
@@ -19,6 +20,8 @@ export const Sound={
   set(v){ this.on=v; if(ctx){ v?ctx.resume().catch(()=>{}):ctx.suspend().catch(()=>{}); } },
   voice(i){ this.key=57+(i*5)%12; }, // each piece's own key
   note(i,g=.5){ if(this.on&&ctx) bar(this.key+i,0,g); },
+  tone(n,g=.6){ if(this.on&&ctx) bar(n,0,g,.3); }, // one exact note, for the tunes
+  buzz(i){ if(this.on&&ctx) buzz(ctx,bus,i); }, // somebody's own buzzer
   play(n,i=0){ if(!this.on||!ctx) return; const now=ctx.currentTime; if(busy[n]&&now-busy[n]<.045) return; busy[n]=now; const k=this.key;
     switch(n){
       case 'tap': hit('tap',{g:.55,r:jig()}); break;

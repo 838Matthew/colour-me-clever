@@ -2,9 +2,15 @@
 import { CHA, YULE_CHA, ACT, HUM, SAY, WHO, OFF, POINT, KNOW } from './cards.js';
 import * as YULE from './yule.js';
 
-export const PARTY=[['act','lime','Act it, hum it, say it','Charades, tunes and banned words.'],['who','cherry','Who am I?','Twenty questions, yes or no.'],['off','earl','Off Colour','One of you is bluffing.'],['mix','goldie','Mix it','Match a colour from memory.'],['point','umber','Point the brush','Who’d get lost in a hotel?'],['know','sky','True Colours','How well do you know them?']];
+export const PARTY=[['scene','rosie','Making a Scene','They overact. You guess the story.'],['film','jett','Wooden Acting','The cast does the movies. You name them.'],['acts','lime','So to Speak','They act out a saying. You say it.'],['under','aqua','Under the Paint','A famous picture, under wet paint.'],['tune','terry','Rings a Bell','Name the tune in a few notes.'],['act','lime','Act it, hum it, say it','Charades, tunes and banned words.'],['who','cherry','Who am I?','Twenty questions, yes or no.'],['off','earl','Off Colour','One of you is bluffing.'],['mix','goldie','Mix it','Match a colour from memory.'],['point','umber','Point the brush','Who’d get lost in a hotel?'],['know','sky','True Colours','How well do you know them?']];
 // how many can play, and how long it goes on for
 export const TABLE={
+  show:{min:2,max:8,S:3,L:5,s:['Short rounds','three questions'],l:['Long rounds','five questions']},
+  scene:{min:2,max:8,S:6,L:12,s:['Quick game','six scenes'],l:['Long game','twelve scenes']},
+  film:{min:2,max:8,S:6,L:12,s:['Quick game','six films'],l:['Long game','twelve films']},
+  acts:{min:2,max:8,S:8,L:16,s:['Quick game','eight sayings'],l:['Long game','sixteen sayings']},
+  under:{min:2,max:8,S:6,L:12,s:['Quick game','six pictures'],l:['Long game','twelve pictures']},
+  tune:{min:2,max:8,S:6,L:12,s:['Quick game','six tunes'],l:['Long game','twelve tunes']},
   act:{min:2,max:8,S:1,L:3,s:['Quick game','one go each'],l:['Long game','three goes each']},
   who:{min:2,max:8,S:1,L:2,s:['Quick game','one go each'],l:['Long game','two goes each']},
   off:{min:3,max:8,S:3,L:6,s:['Quick game','three words'],l:['Long game','six words']},
@@ -30,7 +36,7 @@ const POORLY={c:'#A9B08C',p:'#A3AB84',deep:'#5B6145',on:'#22260F',ink:'#22260F',
 
 export function makeParty(K){
   const {BACK,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,festive}=K;
-  const strip=p=>{ const {actor,was,tone,...q}=p; return q; }, faceOf=p=>`<span class="face" style="--fc:${castById[p.id].c}">${img(p.id)}</span>`;
+  const strip=p=>{ const {actor,was,tone,...q}=p; return q; }, faceOf=p=>`<span class="face" style="--fc:${(p.tone||castById[p.id]).c}">${img(p.id)}</span>`;
   const quiet=()=>document.hidden||!$('#sheet').hidden; // locked, in another app, or paused: time stands still
 
   /* a pack of cards. Nothing comes round again until the pack has been right through, even weeks later */
@@ -63,6 +69,11 @@ export function makeParty(K){
 
   /* how it goes, in three lines, read out once */
   const HOW={
+    scene:()=>['The cast acts out a famous story, a legend or a moment in history. Badly.','Shout out what it is. Tap whoever gets it first.','That’s two coats of paint, or one if you needed the clue.'],
+    film:()=>['The cast acts out a scene from a film. They’re made of wood, and it shows.','Shout out the film. Tap whoever gets it first.','That’s two coats of paint, or one if you needed the clue.'],
+    acts:()=>['The cast acts out a well-known saying, and takes it far too literally.','Shout out the saying. Tap whoever gets it first.','That’s two coats of paint, or one if you needed the clue.'],
+    under:()=>['There’s a famous picture under the paint, and the paint is running off.','Shout out what it is. Tap whoever gets it first.','Three coats if you’re quick, then two, then one.'],
+    tune:()=>['The cast plays you the start of a tune. Everybody knows it. Probably.','Shout out its name. Tap whoever gets it first.','Three coats if you’re quick, then two, then one.'],
     act:n=>['Take the phone and choose: charades, act it, hum it or say it.','You’ve got a minute. They need the title, or the words in bold.',n>2?'Tap whoever guesses it. You both get a coat.':'Every card they guess is a coat for you.'],
     who:()=>['One of you looks away. Everybody else sees who they are.','They ask, you tap yes or no. A wrong guess uses up a question too.','The sooner they get it, the more coats they win.'],
     off:()=>['Pass the phone round. Everybody sees the word, except one of you. That one’s Off Colour.','Say one word each about it. Off Colour has to bluff.','On three, all point at who you think it is.'],
@@ -77,6 +88,20 @@ export function makeParty(K){
     const row=PARTY.find(r=>r[0]===G.mode); stage.clear(); wash(row[1]); const a=stage.add(row[1],{x:-2.8,fill:.36}), xmas=festive();
     return screen('hand rules'+(xmas&&!reduced?' byjose':''),`<div class="top"><span class="tag">${xmas?'Jose the Feliz Navidog':'How it goes'}</span>${pauseBtn}</div><div class="spot"></div><h1 class="big">${row[2]}</h1><ol class="how">${HOW[G.mode](G.players.length).map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol><button class="go press" data-ok><span>Let’s play</span></button>`,(el,done)=>{ a.leap(xmas?-.52:0,0,{t:.6,up:.9,then:()=>{ Sound.play('land'); a.happy(); }}); onTap($('[data-ok]',el),()=>done());
       if(xmas) explain(el); },{spot:{tall:2.6,wide:xmas?2.7:2,set:'shop'},back:!G.turn});
+  }
+
+  /* ------------------------------------------------------------------ the cast acts it out: stories, films and sayings */
+  async function scene(G){
+    const P=G.players, kind=G.mode, [{Drama},{ACTED,listOf,sceneOf}]=await Promise.all([import('./drama.js'),import('./acted.js')]), L=await listOf(kind), {ask,one}=ACTED[kind], D=new Drama(stage), spot={arrange:(r,now)=>D.fit({x:r.left,y:r.top,w:r.width,h:r.height},now)};
+    while(G.turn<G.len){ G.save(); const s=sceneOf(kind,deal(kind,L)); stage.clear(); stage.dim(0); wash({id:s.id,c:s.c,deep:s.deep,on:s.on||'#FFFFFF'}); D.play(s); let clue=false;
+      const by=await screen('scene',`<div class="top"><span class="tag">${one} ${G.turn+1} of ${G.len}</span>${pauseBtn}</div><h1 class="big">${ask}</h1><div class="spot"></div><p class="lede clue" data-l>Shout it out. Tap whoever gets it.</p><div class="crowd guessers n${P.length}">${P.map(o=>`<button class="press" data-p="${o.id}" data-snd="pick">${faceOf(o)}${esc(o.name)}</button>`).join('')}</div><div class="row"><button class="alt glass press" data-none><span>We give up</span></button><button class="alt glass press" data-clue data-snd="swap"><span>Clue, please</span></button></div>`,(el,done)=>{
+        onTap($('[data-clue]',el),()=>{ if(clue) return; clue=true; const l=$('[data-l]',el); l.textContent=s.tag; l.classList.add('told'); $('[data-clue]',el).style.visibility='hidden'; Sound.play('letter',4); });
+        $$('[data-p]',el).forEach(b=>onTap(b,()=>done(b.dataset.p))); onTap($('[data-none]',el),()=>done('')); },{spot});
+      const who=P.find(p=>p.id===by), pts=who?clue?1:2:0; P.forEach(p=>p.was??=p.coats); if(who) who.coats+=pts; G.turn++; G.save(); Sound.play(who?'right':'wrong'); if(who) stage.burst(0,1.6,[castById[who.id].c,'#FFFFFF'],46);
+      const over=G.turn>=G.len, rest=over||G.turn%(kind==='acts'?4:3)===0;
+      await screen('scene answer',`<div class="top"><span class="tag">${who?`${cap(num(pts))} coat${pts===1?'':'s'} for ${esc(who.name)}`:'Nobody got it'}</span>${pauseBtn}</div><h1 class="big">${esc(s.a)}</h1><div class="spot"></div><div class="story glass"><p class="lede">${esc(s.story)}</p>${s.from?`<p class="src">Checked against ${esc(s.from)}.</p>`:''}</div><button class="go press" data-ok><span>${rest?'See the paint':`Next ${one.toLowerCase()}`}</span></button>`,(el,done)=>onTap($('[data-ok]',el),()=>done()),{spot});
+      if(rest){ stage.clear(); const l=G.lead(); await table(G,l?`${l.name} is out in front`:'Level at the top',{tag:over?`That was the last ${one.toLowerCase()}`:`${cap(num(G.len-G.turn))} ${one.toLowerCase()}s to go`,next:over?'See who won':`Next ${one.toLowerCase()}`}); } }
+    stage.clear();
   }
 
   /* ------------------------------------------------------------------ act it, hum it, say it */
@@ -260,19 +285,22 @@ export function makeParty(K){
   }
 
   /* ------------------------------------------------------------------ a game */
-  const GAMES={act,who,off,mix,point,know}, SAY_IT={act:'Nobody performs it better.',who:'Nobody asks a better question.',off:'Never believe that face again.',mix:'The best eye for colour in the room.',point:'Pointed at more than anybody. That’s fame.',know:'Knows everybody here inside out.'};
-  const FULL={act:(l,n)=>l*(n>2?10:6),who:l=>l*3,off:l=>Math.ceil(l*1.2),mix:l=>l*100,point:(l,n)=>Math.ceil(l*1.8/n),know:(l,n)=>Math.max(2,Math.ceil(l*(n-1)*.7))}; // about what it takes to win, so the paint climbs at a sensible speed
+  const show=async G=>{ const {makeShow}=await import('./show.js'); return (shows??=makeShow({...K,deal,table,countIn,faceOf,num,cap}))(G); }; let shows=null;
+  const only=k=>G=>{ if(!G.show) G.show={keys:[k],level:1,bet:false,only:true,r:0,i:0}; return show(G); };
+  const GAMES={show,under:only('under'),tune:only('tune'),scene,film:scene,acts:scene,act,who,off,mix,point,know}, SAY_IT={show:'The cleverest person in the room, tonight.',scene:'Knows a drama when they see one.',film:'Should be reviewing films for a living.',under:'Ought to be running a gallery.',tune:'Perfect pitch, and doesn’t mind who knows it.',acts:'Never lost for words.',act:'Nobody performs it better.',who:'Nobody asks a better question.',off:'Never believe that face again.',mix:'The best eye for colour in the room.',point:'Pointed at more than anybody. That’s fame.',know:'Knows everybody here inside out.'};
+  const FULL={show:(l,n,G)=>Math.max(4,Math.ceil((G.show?.keys.length||3)*l*1.5/n)),scene:(l,n)=>Math.max(3,Math.ceil(l*3.4/n)),film:(l,n)=>Math.max(3,Math.ceil(l*3.4/n)),acts:(l,n)=>Math.max(3,Math.ceil(l*3.4/n)),under:(l,n)=>Math.max(3,Math.ceil(l*4/n)),tune:(l,n)=>Math.max(3,Math.ceil(l*4/n)),act:(l,n)=>l*(n>2?10:6),who:l=>l*3,off:l=>Math.ceil(l*1.2),mix:l=>l*100,point:(l,n)=>Math.ceil(l*1.8/n),know:(l,n)=>Math.max(2,Math.ceil(l*(n-1)*.7))}; // about what it takes to win, so the paint climbs at a sensible speed
   class Room{
     constructor(s){ Object.assign(this,{turn:0,told:false,log:[]},s); }
-    static fresh(players,mode){ return new Room({mode,len:players[0].goal,players:players.map(p=>({id:p.id,name:p.name,coats:0,goal:1}))}); }
-    again(){ return new Room({mode:this.mode,len:this.len,told:true,players:this.players.slice(1).concat(this.players[0]).map(p=>({id:p.id,name:p.name,coats:0,goal:1}))}); }
-    save(){ store.set('game',{mode:this.mode,len:this.len,turn:this.turn,told:this.told,log:this.log,last:this.last,players:this.players.map(strip)}); }
-    full(){ return Math.max(1,FULL[this.mode](this.len,this.players.length),...this.players.map(p=>p.coats)); }
+    static fresh(players,mode){ return new Room({mode,len:players[0].goal,players:players.map(p=>({id:p.id,name:p.name,head:p.head,coats:0,goal:1}))}); }
+    again(){ return new Room({mode:this.mode,len:this.len,told:true,players:this.players.slice(1).concat(this.players[0]).map(p=>({id:p.id,name:p.name,head:p.head,coats:0,goal:1})),just:this.just}); }
+    heads(){ if(!this.headed){ this.headed=true; const n=this.full(); this.players.forEach(p=>{ if(p.head) p.coats+=Math.max(1,Math.round(n*.2)); }); } }
+    save(){ store.set('game',{mode:this.mode,len:this.len,turn:this.turn,told:this.told,log:this.log,last:this.last,show:this.show,headed:this.headed,just:this.just,players:this.players.map(strip)}); }
+    full(){ return Math.max(1,FULL[this.mode](this.len,this.players.length,this),...this.players.map(p=>p.coats)); }
     first(){ const m=Math.max(...this.players.map(p=>p.coats)); return m>0?this.players.filter(p=>p.coats===m):[]; }
     lead(){ const t=this.first(); return t.length===1?t[0]:null; }
     scores(p){ return K.tally(this.players.map(x=>({id:x.id,name:x.name,n:x.coats,c:castById[x.id].c,on:castById[x.id].on,me:x===p})),0); }
     async play(){
-      if(!this.told){ if(await how(this)===BACK){ store.del('game'); return BACK; } this.told=true; } await GAMES[this.mode](this); store.del('game');
+      if(!this.told&&this.mode!=='show'){ if(await how(this)===BACK){ store.del('game'); return BACK; } this.told=true; } if(this.mode!=='show') this.heads(); if(await GAMES[this.mode](this)===BACK){ store.del('game'); return BACK; } store.del('game');
       let W=this.first(), quick=false; if(this.mode==='who'&&W.length>1){ const least=Math.min(...W.map(p=>p.asked||0)), Q=W.filter(p=>(p.asked||0)===least); quick=Q.length<W.length; W=Q; } const top=Math.max(1,...this.players.map(p=>p.coats)); this.players.forEach(p=>p.goal=top); if(this.mode==='mix') this.players.forEach(p=>delete p.tone); this.winners=W.length?W:this.players;
       return finale(this,{say:!W.length?'Not a drop of paint between you. Have a crown each.':W.length>1?'Dead level, so there’s a crown each.':quick?'Level on paint, but needed the fewest questions.':SAY_IT[this.mode]});
     }
