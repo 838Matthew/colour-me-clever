@@ -12,8 +12,8 @@ const rate=v=>(/^en[-_]GB/i.test(v.lang)?60:/^en[-_](IE|AU|NZ)/i.test(v.lang)?22
 const all=()=>S.getVoices().filter(v=>/^en/i.test(v.lang)&&!ODD.test(v.name+v.voiceURI)).sort((a,b)=>rate(b)-rate(a)), look=()=>{ const L=all(), mine=store.get('voice.name',''); if(L.length) voice=L.find(v=>v.voiceURI===mine)||L[0]; };
 const FROM={GB:'British',IE:'Irish',AU:'Australian',NZ:'New Zealand',US:'American',IN:'Indian',ZA:'South African',CA:'Canadian'};
 const plain=t=>t.replace(/[“”"]/g,'').replace(/_{2,}|\u2026{2,}/g,' blank ').replace(/\s*[–—]\s*/g,', ').replace(/\bNo\. ?(?=\d)/g,'number ').replace(/(\d)\s?km²/g,'$1 square kilometres').replace(/(\d)\s?km\b/g,'$1 kilometres').replace(/(\d)\s?kg\b/g,'$1 kilos').replace(/°C/g,' degrees').replace(/\s+/g,' ').trim();
-/* ---- José's recordings: voice/list.json says which file every line is in, and where in it ---- */
-const ROOT=new URL('../voice/',import.meta.url), talk=!!(window.AudioContext||window.webkitAudioContext), bare=t=>plain(t).replace(/\.$/,'');
+/* ---- José's recordings: jose/list.json says which file every line is in, and where in it ---- */
+const ROOT=new URL('../jose/',import.meta.url), talk=!!(window.AudioContext||window.webkitAudioContext), bare=t=>plain(t).replace(/\.$/,'');
 let said=null, byText=null, bank=[], now=null, tape=null, talking=false; const tapes=new Map();
 const list=()=>said||(said=fetch(new URL('list.json',ROOT)).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{ byText=new Map(Object.entries(d?.lines||{})); const has=d?.asks||{}; bank.forEach(q=>{ if(has[q.id]) byText.set('?'+bare(q.q),q); }); bank.has=has; if(!d) said=null; else setTimeout(()=>stock(d),9000); }));
 // his own lines are fetched quietly while there's internet, so the host never loses his voice
