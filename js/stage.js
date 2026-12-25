@@ -78,9 +78,9 @@ export class Stage{
     this.cam=new T.PerspectiveCamera(17,1,.5,60); this.actors=[]; this.pots=[]; this.jose=null; this.clock=0;
     // framing: how tall one unit is on screen (px), where the feet stand (px from top), and what x is centred
     this.f={u:new Spring(150,70,15.5),y:new Spring(400,70,15.5),x:new Spring(0,70,15.5),cx:new Spring(innerWidth/2,70,15.5)}; this.W=this.H=0; this.dimS=new Spring(0,90,16); this.spotY=new Spring(.6,60,14);
-    this.drops=this.makeDrops(); this.blocks=new Blocks(this); this.speed=1; this.resize();
+    this.drops=this.makeDrops(); this.blocks=new Blocks(this); this.speed=1; this.fill=0; this.resize();
   }
-  resize(){ const w=innerWidth,h=innerHeight,q=this.q??1; if(w===this.W&&h===this.H&&q===this.Q) return; this.W=w;this.H=h;this.Q=q; this.r.setPixelRatio(Math.min(devicePixelRatio||1,2.5,Math.sqrt(3.6e6/(w*h)))*q); this.r.setSize(w,h,false); this.cam.aspect=w/h; this.U.asp.value=w/h; }
+  resize(){ const w=innerWidth,h=innerHeight+this.fill,q=this.q??1; if(w===this.W&&h===this.H&&q===this.Q) return; this.W=w;this.H=h;this.Q=q; this.r.setPixelRatio(Math.min((devicePixelRatio||1)*(this.big||1),3,Math.sqrt(3.6e6/(w*h)))*q); this.r.setSize(w,h,false); this.cam.aspect=w/h; this.U.asp.value=w/h; }
   // one still picture of one piece, taken between two frames so nobody sees the stage change
   photo(w,h,{id,info,fill,bg,mood,crown:won,room,foot}){ const U=this.U, keep={}, f={}, sp=[], tone=[this.floor.material.color.clone(),this.hemi.groundColor.clone()]; for(const k of ['A','B','Ad','Bd','w','dim','plate','fit','show','wet','asp','foot','spot']){ const v=U[k].value; keep[k]=v&&v.clone&&!v.isTexture?v.clone():v; } for(const k in this.f){ f[k]=this.f[k].x; } const show=this.showS.x;
     const off=this.scene.children.filter(o=>o.visible&&o!==this.floor&&!o.isLight&&o.renderOrder!==-10); off.forEach(o=>o.visible=false); const a=new Actor(id); a.coat(fill); a.mood(mood); if(mood==='happy'){ a.arms.forEach((m,i)=>{ m.a.rotation.z=(i?1:-1)*2.45; m.el.rotation.z=(i?1:-1)*.35; }); } if(mood==='sad'){ a.arms.forEach((m,i)=>{ m.a.rotation.z=(i?1:-1)*.16; m.el.rotation.z=(i?-1:1)*.12; }); a.head.rotation.set(.20,0,-.10); } a.root.rotation.y=.12; this.scene.add(a.root); if(won){ this.crown=this.crown||crown(); const c=this.crown.clone(); c.position.y=-.03; a.crownSpot.add(c); }

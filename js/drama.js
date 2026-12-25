@@ -22,13 +22,15 @@ const ground=(k,p,geo,m)=>{ const o=k.mesh(p,geo,m); o.receiveShadow=o.castShado
 
 const TILT=new T.Quaternion(), AXIS=new T.Vector3(0,0,1);
 // everything a scene can ask for
+// tears are for the few scenes that are about crying. Everybody else takes it on the chin
+const TEARS=/^(Titanic|Cry over spilt milk|Crocodile tears|Drown your sorrows|Shoulder to cry on|Know your onions)$/;
 class Kit{
-  constructor(stage){ this.s=stage; this.g=new T.Group(); this.kept=[]; this.cast=[]; this.weep=[]; this.runners=[]; this.falls=[]; this.dogs=[]; this.level=[]; }
+  constructor(stage,name=''){ this.s=stage; this.tears=TEARS.test(name); this.g=new T.Group(); this.kept=[]; this.cast=[]; this.weep=[]; this.runners=[]; this.falls=[]; this.dogs=[]; this.level=[]; }
   // a piece of scenery that arrives from somewhere: 'up' drops in on strings, 'down' rises, 'left' and 'right' slide on
   prop(from='up',late=0){ const w=new T.Group(), p=new T.Group(); w.add(p); this.g.add(w); this.arrive(w,from,late); return p; }
   arrive(w,from,late){ w.from=from; w.late=late; w.s={x:1,v:0}; this.falls.push(w); }
   mesh(p,geo,m){ const o=new T.Mesh(geo,m); o.castShadow=o.receiveShadow=true; p.add(o); return o; }
-  piece(id,{x=0,z=0,y=0,full=1,face=0,size=1,tone,from='up',late=.15}={}){ const a=this.s.add(id,{fill:full,...(tone?{tone}:{})}); a.x=x; a.z=z; a.y=a.floor=y; a.face=face; a.root.scale.setScalar(size); a.size=size; const w=new T.Group(); w.add(a.root); this.g.add(w); this.arrive(w,from,late); this.cast.push(a); return a; }
+  piece(id,{x=0,z=0,y=0,full=1,face=0,size=1,tone,from='up',late=.15}={}){ const a=this.s.add(id,{fill:full,...(tone?{tone}:{})}); a.x=x; a.z=z; a.y=a.floor=y; a.face=face; a.root.scale.setScalar(size); a.size=size; a.brave=!this.tears; const w=new T.Group(); w.add(a.root); this.g.add(w); this.arrive(w,from,late); this.cast.push(a); return a; }
   dog(o={}){ const j=new Jose(); Object.assign(j,o); const w=new T.Group(); w.add(j.root); this.g.add(w); this.arrive(w,o.from||'left',o.late||.3); this.dogs.push(j); return j; }
   // something put on a head or in a hand; it comes off again when the scene ends
   wear(a,o){ a.crownSpot.add(o); this.kept.push(o); return o; }
@@ -39,7 +41,7 @@ class Kit{
   group(...list){ const g=new T.Group(); list.forEach(([geo,m])=>this.mesh(g,geo,m)); return g; }
   string(p,x,y,len=6){ return this.mesh(p,rod(V3(x,y,0),V3(x,y+len,0),.008,.008,6),paint('#F4E9D2')); }
   // ---- overacting ----
-  cry(a,rate=16,force=1){ let w=this.weep.find(w=>w.a===a); if(!w) this.weep.push(w={a,n:0}); w.rate=rate; w.force=force; }
+  cry(a,rate=16,force=1){ if(!this.tears) return; let w=this.weep.find(w=>w.a===a); if(!w) this.weep.push(w={a,n:0}); w.rate=rate; w.force=force; }
   run(a,speed=1){ let r=this.runners.find(r=>r.a===a); if(!r) this.runners.push(r={a,p:random()*6}); r.speed=speed; if(!speed) a.set({legL:0,legR:0,lx:0,rx:0}); }
   at(o,v=V3(0,0,0)){ o.updateWorldMatrix(true,false); return v.clone().applyMatrix4(o.matrixWorld); }
   update(dt,t){
@@ -262,7 +264,7 @@ export const SCENES=[
 export class Drama{
   constructor(stage){ this.s=stage; }
   // area: the part of the glass it may use {x,y,w,h}
-  play(what,area,{now=false}={}){ this.stop(); this.s.D.forEach(d=>d.life=0); const d=this.d=typeof what==='string'?SCENES.find(s=>s.id===what):what, k=this.k=new Kit(this.s); this.p=d.make(k); this.t=0; this.all=0; this.i=0; if(area) this.fit(area,now); k.ready(); this.s.flood(d.c,d.deep,{now}); this.s.drama=this; this.p.each&&this.p.each(0,0); return d; }
+  play(what,area,{now=false}={}){ this.stop(); this.s.D.forEach(d=>d.life=0); const d=this.d=typeof what==='string'?SCENES.find(s=>s.id===what):what, k=this.k=new Kit(this.s,d.a); this.p=d.make(k); this.t=0; this.all=0; this.i=0; if(area) this.fit(area,now); k.ready(); this.s.flood(d.c,d.deep,{now}); this.s.drama=this; this.p.each&&this.p.each(0,0); return d; }
   fit(area,now=false){ const d=this.d; if(!d||area.h<30) return; this.wings=area.w<innerWidth*.62&&!this.p.people?d.w/2+.15:0; const u=min(area.w/d.w,area.h/d.h); this.s.frame({u,foot:area.y+(area.h+d.h*u)/2,x:d.x||0,cx:area.x+area.w/2,now}); }
   update(dt){ const p=this.p; this.t+=dt; this.all+=dt; while(this.i<p.beats.length&&p.beats[this.i][0]<=this.t){ if(this.t-p.beats[this.i][0]<.6||!this.i) p.beats[this.i][1](); this.i++; } if(this.t>=p.len){ this.t-=p.len; this.i=0; } p.each&&p.each(this.t,dt); this.k.update(dt,this.all); if(this.wings) for(const a of this.k.cast) a.root.scale.setScalar(max(.001,a.size*ease(clamp((this.wings+.55-abs(a.x-(this.d.x||0)))/.55)))); }
   stop(){ if(!this.k) return; this.s.drama=null; this.k.strike(); this.k=null; }

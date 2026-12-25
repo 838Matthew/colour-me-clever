@@ -1,4 +1,5 @@
 // A phone each: the same question lands on every phone at once. A phone can be one person, a whole team, or nobody at all: just the big screen.
+import { Know } from './know.js';
 import { Room, Rules, live, newId } from './live.js';
 import { HOME } from './live-config.js';
 import { BANK } from './bank.js';
@@ -24,7 +25,7 @@ export function makePhones(K){
   const scores=(s)=>tally(cast(R.playing,s).map(p=>({id:p.tone?null:p.id,name:p.name,n:p.coats,c:(p.tone||castById[p.id]).c,on:(p.tone||castById[p.id]).on,me:p.pid===me})),s.goal);
 
   /* ---- getting in ---- */
-  const START=[['make','earl','Start a game','Everyone else joins you.'],['join','lime','Join a game','Someone’s already started.']];
+  const START=[['make','earl','Start a game','On one phone only. Everyone else joins it.'],['join','lime','Join a game','Someone’s already started.']];
   const WHO=[['one','lemmy','Just me','I’m playing for myself.'],['team','vi','A team of us','We’re sharing it.'],['tv','goldie','Nobody','It’s the big screen, for everybody to see.']];
   const oops=(h,p)=>sheet(`<h2>${h}</h2><p class="lede">${p}</p><button class="go press" data-ok><span>All right</span></button>`,(el,close)=>onTap($('[data-ok]',el),()=>close(1)));
   const NONET=['We can’t reach the others','A phone each needs the internet. Every other way to play works without it.'];
@@ -40,7 +41,7 @@ export function makePhones(K){
         const show=()=>{ say.innerHTML=!hue&&!n?'What’s on<br>their screen?':!hue?`${n}, and<br>the colour?`:n?`${HUE[hue]}<br>${n}`:`${HUE[hue]}, and<br>the number?`; $$('.paint',el).forEach(b=>b.classList.toggle('sel',b.dataset.t===hue)); };
         const go=async()=>{ if(!hue||n.length<2||busy) return; busy=true; const r=new Room(hue+n), t0=performance.now(); let ok=null; try{ ok=await r.exists(); }catch{} await wait(Math.max(0,620-(performance.now()-t0))); if(!here()) return;
           if(ok){ Sound.play('chosen'); a.happy(); put.forEach((b,i)=>setTimeout(()=>{ b.jump={y:.001,v:4.2}; stage.splash(b.at.x,.5,toneBy(hue),10); },i*110)); await wait(reduced?200:820); if(here()) done(hue+n); return; }
-          a.sad(); const was=split(hue+n).say; n=''; show(); Sound.play('wrong'); put.splice(0).forEach((b,i)=>{ b.o.thud=knock; b.no(); setTimeout(()=>b.tumble(i?1:-.4),180+i*90); }); say.innerHTML=ok===null?'No internet<br>on this phone':`There’s no<br>${was}`; busy=false; };
+          a.oops(); const was=split(hue+n).say; n=''; show(); Sound.play('wrong'); put.splice(0).forEach((b,i)=>{ b.o.thud=knock; b.no(); setTimeout(()=>b.tumble(i?1:-.4),180+i*90); }); say.innerHTML=ok===null?'No internet<br>on this phone':`There’s no<br>${was}`; busy=false; };
         $$('[data-t]',el).forEach((b,i)=>onTap(b,()=>{ if(busy) return; hue=b.dataset.t; const t=toneBy(hue); wash(t,{time:.7}); a.dye(t); a.rise(.36); a.happy(); paints[i].press.v+=6; paints[i].wob.v+=3; stage.splash(-1.02,.5,t,18); Sound.play('splash'); $$('[data-k]',el).forEach((x,j)=>x.block.dye(t,.05+(j%5+Math.floor(j/5))*.05)); put.forEach(x=>x.dye(t)); show(); go(); }));
         $$('[data-k]',el).forEach(b=>onTap(b,()=>{ if(busy) return; if(n.length>1){ n=''; put.splice(0).forEach((x,i)=>x.tumble(i?1:-.4)); } if(!n&&b.dataset.k==='0'){ b.block.no(); Sound.play('peg',.5); return; } const i=n.length, k=b.block; n+=b.dataset.k; Sound.note(+b.dataset.k,.5); Sound.play('leap'); k.o.el=null; put.push(k.leap(.10+i*.98,.12,{then:()=>{ if(!here()) return; knock(); a.jump(1.3); if(i) go(); }})); key(b,.22); show(); }));
         onTap($('[data-v=home]',el),()=>done('home')); },{spot:{tall:2.62,wide:3.5,max:260,set:'shop'},back:true});
@@ -68,24 +69,30 @@ export function makePhones(K){
     try{
       if(back){ R=new Room(back.code); me=back.pid; mine=back.side; await R.open(); if(R.k<0){ store.del('room'); await oops('That game has finished','Everyone has left it.'); return 'home'; } if(!R.sides.some(s=>s.pid===me)) await R.join(me,mine); }
       else if(code){ R=new Room(code); await R.open(); if(R.k<0){ await oops(`No game called ${split(code).say}`,'Check the colour and number on their screen.'); return 'home'; } me=mine=null; const side=await whoIsHere(code,R.sides,R); if(side==='home'||side===BACK){ R.close(); R=null; mine=null; if(side===BACK&&typed){ code=null; asking=true; continue; } return 'home'; } mine=side; me||=newId(); await R.join(me,mine); }
-      else if(big){ mine={k:'tv',n:'The big screen'}; me=newId(); store.del('bigshow'); const codes=Array.from({length:12},()=>pick(TONES).id+(10+Math.floor(Math.random()*90))); R=await Room.make(codes,{ph:'lobby',big:1,goal:5,host:me,f:family.mine()},me,mine); await R.open(); }
+      else if(big){ const was=store.get('room',null)?.side?.k==='tv'?store.get('room').code:Date.now()-store.get('lastbig',{at:0}).at<72e5?store.get('lastbig').code:null; mine={k:'tv',n:'The big screen'}; me=newId(); store.del('bigshow'); const codes=Array.from({length:12},()=>pick(TONES).id+(10+Math.floor(Math.random()*90))); R=await Room.make(codes,{ph:'lobby',big:1,goal:5,host:me,f:family.mine()},me,mine); await R.open(); follow(was,R.code); }
       else { mine=await whoIsHere(null,[]); if(mine==='home') return 'home'; if(mine===BACK){ mine=null; continue; } me=newId(); const codes=Array.from({length:12},()=>pick(TONES).id+(10+Math.floor(Math.random()*90))); R=await Room.make(codes,{ph:'lobby',goal:store.get('lenv',5),host:me,f:family.mine()},me,mine); await R.open(); }
     }catch(e){ console.log('live',e.message); const r=R; R=null; r?.close(); await oops(...NONET); return 'home'; }
     break; }
-    if(R.s?.f) family.join(R.s.f); store.set('room',{code:R.code,pid:me,side:mine}); store.set('on',Date.now()); awake(); chip(); return run();
+    if(R.s?.f) family.join(R.s.f); store.set('room',{code:R.code,pid:me,side:mine}); store.set('on',Date.now()); awake(); chip();
+    // the big screen started again somewhere else: go along with it, same piece, same name
+    for(;;){ const v=await run(); if(!v?.to) return v; const old=R, n=new Room(v.to); try{ await n.open(); if(n.k<0) throw new Error('gone'); await n.join(me,mine); }catch{ n.close(); quit(); await oops('That game has finished','Scan the square on the big screen to join the new one.'); return 'home'; } R=n; old.leave(me); folk.clear(); card=null; store.set('room',{code:n.code,pid:me,side:mine}); chip(); bump(); }
   }
+  // a new big screen tells the phones that were with the last one where it's gone
+  async function follow(was,to){ store.del('lastbig'); if(!was||was===to) return; const o=new Room(was); await o.look(); if(o.k>=0&&o.s?.big&&o.playing.length) await o.step({ph:'over',big:1,to}); o.close(); }
   // leaving for good
-  function quit(){ const r=R; R=null; store.del('room'); $('#net')?.remove(); wake?.release?.().catch(()=>{}); wake=null; if(r) r.leave(me); }
+  function quit(){ const r=R; R=null; store.del('room'); $('#net')?.remove(); wake?.release?.().catch(()=>{}); wake=null; if(!r) return; if(r.s?.big&&mine?.k==='tv'&&r.playing.length){ store.set('lastbig',{code:r.code,at:Date.now()}); const id=me; r.step({ph:'over',big:1}).then(()=>r.leave(id)); } else r.leave(me); }
   // a quiet word if this phone has lost the others
   function chip(){ const r=R; r.watch(()=>{ const lost=r.down&&Date.now()-r.down>3500; let c=$('#net'); if(lost&&!c){ c=document.createElement('div'); c.id='net'; c.innerHTML='<span>Finding the others again</span>'; document.body.append(c); } else if(!lost&&c) c.remove(); }); }
 
   /* ---- the game: whatever step the room is on, show that ---- */
   async function run(){
     const r=R; while(R===r){ const k=r.k; if(k<0||!r.s){ quit(); bump(); await oops('That game has finished','Everyone has left it.'); return 'home'; }
-      const s=r.s; if(s.ph==='b'&&s.host===me){ const v=await Big.run(r,me); if(R!==r) return 'home'; if(v==='home'){ quit(); return 'home'; } bump(); continue; } const moved=r.until(()=>r.k!==k||R!==r).then(()=>'moved'), v=await Promise.race([show(r,s),moved]); if(v==='home'){ quit(); return 'home'; } if(v!=='moved') await moved; if(R!==r) return 'home'; bump(); }
+      const s=r.s; if(s.ph==='over'&&s.to) return {to:s.to}; if(s.ph==='b'&&s.host===me){ const v=await Big.run(r,me); if(R!==r) return 'home'; if(v==='home'){ quit(); return 'home'; } bump(); continue; } const moved=r.until(()=>r.k!==k||R!==r).then(()=>'moved'), v=await Promise.race([show(r,s),moved]); if(v==='home'){ quit(); return 'home'; } if(v!=='moved') await moved; if(R!==r) return 'home'; bump(); }
     return 'home';
   }
-  function show(r,s){ if(s.ph==='lobby') return lobby(r,s); if(s.ph==='b') return Big.pads(r,s,me,mine); if(s.ph==='q') return question(r,s); if(s.ph==='m') return result(r,s); return ending(r,s); }
+  function show(r,s){ if(s.ph==='lobby') return lobby(r,s); if(s.ph==='b') return Big.pads(r,s,me,mine); if(s.ph==='over') return stopped(); if(s.ph==='q') return question(r,s); if(s.ph==='m') return result(r,s); return ending(r,s); }
+  function stopped(){ stage.clear(); paintMe(); const a=stage.add(mine.c[0],{tone:mine.t?toneBy(mine.t):undefined,fill:1,x:0}); a.idle('happy');
+    return screen('pad looking',`<div class="top"><span class="tag">${esc(mine.n)}</span></div><div class="spot"></div><h1 class="big">The big screen has stopped</h1><p class="lede">Start The Big Picture on it again, and this phone will join by itself.</p><button class="alt glass press" data-v="home"><span>Leave the game</span></button>`,(el,done)=>onTap($('[data-v]',el),()=>done('home')),{spot:{tall:2.7,wide:2.3,max:300}}); }
   // draw a question. Everyone who's here is in
   function deal(r,s){ const who=r.playing.map(p=>p.pid), tied=s.tied&&s.tied.filter(p=>who.includes(p)), pts=s.pts||{}, top=Math.max(0,...who.map(p=>(pts[p]||0)/s.goal)), cats=s.cats?.length?s.cats:shuffle(subs.on); let q; Bag.last=byId[s.q]?.l||1; Bag.beaten=!!s.right&&!s.right.length; const lvl=tied?2:Bag.next(top); for(let i=0;i<30;i++){ q=Bag.draw(cats[0],lvl); if(!(s.used||[]).includes(q.id)) break; }
     let o=shuffle([0,1,2,3]); if(q.o.every(t=>/^[\d,.]+\D*$/.test(t))) o.sort((a,b)=>parseFloat(q.o[a].replace(/,/g,''))-parseFloat(q.o[b].replace(/,/g,'')));
@@ -140,12 +147,12 @@ export function makePhones(K){
   async function result(r,s){
     const q=byId[s.q], k=r.k; if(!q) return new Promise(()=>{});
     if(card&&card.k===k-1&&card.el.isConnected){ // the answer fills in where they were already looking
-      const el=card.el, box=$('.answers',el), my=s.g[me], ok=my===0, p=folk.get(me), A=mine.k==='tv'?s.who.map(x=>folk.get(x)?.actor&&{a:folk.get(x).actor,ok:s.g[x]===0}).filter(Boolean):(mine.k==='team'?p.crew.players.map(x=>x.actor):[p?.actor]).filter(Boolean).map(a=>({a,ok})); $('.tools',el).style.visibility='hidden'; $('.clock',el)?.classList.add('done'); box.classList.remove('held','chosen'); Sound.play('suspense'); stage.dim(.35); await wait(900); stage.dim(0);
-      $$('.ans',el).forEach(b=>{ b.classList.remove('sel'); const i=+b.dataset.i; if(i===0) b.classList.add('right'); else if(i===my) b.classList.add('wrong','shudder'); }); const cheer=mine.k==='tv'?s.right.length>0:ok; Sound.play(cheer?'right':'wrong'); if(s.who.includes(me)||mine.k==='tv') A.forEach(x=>x.ok?x.a.happy():x.a.sad()); if(ok) haptic(); await wait(1900); }
+      const el=card.el, box=$('.answers',el), my=s.g[me], ok=my===0, p=folk.get(me), A=mine.k==='tv'?s.who.map(x=>folk.get(x)?.actor&&{a:folk.get(x).actor,ok:s.g[x]===0}).filter(Boolean):(mine.k==='team'?p.crew.players.map(x=>x.actor):[p?.actor]).filter(Boolean).map(a=>({a,ok})); $('.tools',el).style.visibility='hidden'; $('.clock',el)?.classList.add('done'); if(p&&mine.k!=='tv'&&s.who.includes(me)) Know.mark(mine.k==='team'?{t:1}:p,{c:q.c,l:q.l,ok}); box.classList.remove('held','chosen'); Sound.play('suspense'); stage.dim(.35); await wait(900); stage.dim(0);
+      $$('.ans',el).forEach(b=>{ b.classList.remove('sel'); const i=+b.dataset.i; if(i===0) b.classList.add('right'); else if(i===my) b.classList.add('wrong','shudder'); }); const cheer=mine.k==='tv'?s.right.length>0:ok; Sound.play(cheer?'right':'wrong'); if(s.who.includes(me)||mine.k==='tv') A.forEach(x=>x.ok?x.a.happy():x.a.oops()); if(ok) haptic(); await wait(1900); }
     card=null; const P=cast(r.playing,s), right=P.filter(p=>s.right.includes(p.pid)), w=s.w&&folk.get(s.w), T=s.tied&&P.filter(p=>s.tied.includes(p.pid));
     right.forEach(p=>{ const g=s.gain[p.pid]; p.was=g?p.coats-g:null; }); const spot=(stage.clear(),lineUp(P,{fills:P.map(p=>(p.was??p.coats)/p.goal),under:64,set:'shop'})); if(mine.k==='tv'){ const top=[...P].sort((a,b)=>b.coats-a.coats)[0]; if(top) wash(top.tone||top.id); }
     const head=w?`${w.name} ${w.side.k==='team'&&/s$/.test(w.name)?'have':'has'} it`:!right.length?'Nobody got that one':right.length===1&&s.solo?`${right[0].pid===me?'Only you':`Only ${right[0].name}`} knew. Two points!`:right.length===P.length?'Everyone got it':`${sayAnd(right)} got it`, lead=r.leads(me);
-    paintRight(P,right,()=>R===r&&r.k===k);
+    paintRight(P,right);
     return screen(`wide table live ${mine.k==='tv'?'tv':''}`,`<div class="top"><span class="tag">Question ${s.n}</span>${pauseBtn}</div><h1 class="big">${esc(head)}</h1><div class="spot"></div>${roll(P,p=>points(p.was??p.coats,p.goal))}<div class="story glass"><p class="lede"><b>${esc(q.o[0])}.</b> ${esc(q.s)}</p></div><button class="go press" data-ok><span>${w?'See who won':s.tied?'On to the decider':'Next question'}</span></button><p class="lede wait"></p>`,(el)=>{
       const go=$('[data-ok]',el), line=$('.wait',el), born=Date.now(); let gone=false; const mineNow=()=>{ if(!el.isConnected) return; const L=r.leads(me)||Date.now()-born>30000; go.hidden=!L; line.hidden=L; const h=r.leader; line.textContent=T&&!w?`${sayAnd(T)} are level, so there’s a decider.`:h?`${h.n} will move us on.`:''; }; mineNow(); const off=r.watch(()=>el.isConnected?mineNow():off()), t=setInterval(()=>el.isConnected?mineNow():clearInterval(t),3000);
       onTap(go,()=>{ if(gone) return; gone=true; setTimeout(()=>{ gone=false; go.classList.remove('busy'); },2500); go.classList.add('busy'); r.step(w?{...s,ph:'end'}:deal(r,s)); }); },{spot});

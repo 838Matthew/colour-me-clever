@@ -1,4 +1,5 @@
 // Six games for a room full of people. The phone holds the cards, keeps the time and does the painting; everything else happens out loud.
+import { countdown, clockFace } from './timer.js';
 import { CHA, YULE_CHA, ACT, HUM, SAY, WHO, OFF, POINT, KNOW } from './cards.js';
 import * as YULE from './yule.js';
 
@@ -18,7 +19,7 @@ export const TABLE={
   point:{min:3,max:8,S:8,L:16,s:['Quick game','eight cards'],l:['Long game','sixteen cards']},
   know:{min:2,max:8,S:2,L:4,s:['Quick game','two goes each'],l:['Long game','four goes each']},
 };
-const MINUTE=60, ASKS=20, GAZE=3;
+const MINUTE=60, ASKS=20, GAZE=3, MIXING=10;
 const NUM=['none','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'], num=n=>NUM[n]||String(n), cap=s=>s[0].toUpperCase()+s.slice(1);
 
 /* ------------------------------------------------------------------ paint: three pots, mixed the way paint mixes */
@@ -35,7 +36,7 @@ const paintOf=h=>{ const light=eye(h)[0]>.66, ink=shade(h,.84); return {id:h,c:h
 const POORLY={c:'#A9B08C',p:'#A3AB84',deep:'#5B6145',on:'#22260F',ink:'#22260F',metal:0}; // whoever is Off Colour goes this one
 
 export function makeParty(K){
-  const {BACK,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,festive}=K;
+  const {BACK,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,festive,clocks}=K;
   const strip=p=>{ const {actor,was,tone,...q}=p; return q; }, faceOf=p=>`<span class="face" style="--fc:${(p.tone||castById[p.id]).c}">${img(p.id)}</span>`;
   const quiet=()=>document.hidden||!$('#sheet').hidden; // locked, in another app, or paused: time stands still
 
@@ -49,6 +50,8 @@ export function makeParty(K){
   function clock(el,secs,tick,end){ let left=secs, last=performance.now(); const t=setInterval(()=>{ const now=performance.now(), d=Math.min(.35,(now-last)/1000); last=now; if(!el.isConnected||el.classList.contains('leave')) return clearInterval(t); if(quiet()) return; left=Math.max(0,left-d); tick(left); if(!left){ clearInterval(t); end(); } },100); return ()=>clearInterval(t); }
   // three, two, one
   async function countIn(el,words,{jump=()=>{}}={}){ const c=$('.count',el); for(const [i,t] of ['3','2','1'].entries()){ while(quiet()) await wait(200); c.hidden=false; c.innerHTML=`<b>${t}</b>`; Sound.note(-12+i*2,.6); haptic(); jump(); await wait(reduced?500:720); } if(words){ c.innerHTML=`<b class="up">${words}</b>`; Sound.play('chosen'); await wait(1300); } c.hidden=true; }
+  // the same three beats before a question comes up, so everybody sees it at the same moment
+  const getReady=what=>K.clocks()?screen('wide ready',`<div class="top"><span class="tag">${esc(what)}</span>${pauseBtn}</div><h1 class="big">Get ready</h1><div class="count" aria-live="assertive" hidden></div>`,async(el,done)=>{ stage.clear(); stage.dressSet(null); await wait(180); await countIn(el,''); done(); },{spot:{arrange(){}}}):null;
   // the words get as big as their card allows
   function fill(box,max,min=20){ const t=$('.words',box); if(!t) return; let s=max; t.style.fontSize=s+'px'; while(s>min&&(t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1||box.scrollHeight>box.clientHeight+1)){ s-=2; t.style.fontSize=s+'px'; } }
   const chips='<i class="chips4" aria-hidden="true"><i></i><i></i><i></i><i></i></i>', bold=s=>esc(s).replace(/\*([^*]+)\*([,.;:!?]?)/g,'<b>$1$2</b>');
@@ -60,10 +63,10 @@ export function makeParty(K){
   }
   /* everyone, their paint and their points. Whoever has just earned some jumps into it */
   async function table(G,head,{tag='',next='Next',line=''}={}){
-    const P=G.players, top=G.full(); P.forEach(p=>p.goal=top); const got=P.filter(p=>p.was!=null&&p.coats>p.was), spot=lineUp(P,{fills:P.map(p=>(p.was??p.coats)/top),under:62,set:'shop'}), lead=G.lead(); wash((lead||got[0]||pick(P)).id); paintRight(P,got);
-    if(lead) when(900+got.length*330+700,()=>{ if(stage.actors.includes(lead.actor)){ stage.crownOn(lead.actor); Sound.play('crown'); } });
+    const P=G.players, top=Math.max(G.full(),...P.map(p=>p.was||0)), gap=p=>p.coats-(p.was??p.coats); P.forEach(p=>p.goal=top); const got=P.filter(p=>gap(p)>0), lost=P.filter(p=>gap(p)<0), spot=lineUp(P,{fills:P.map(p=>(p.was??p.coats)/top),under:62,set:'shop'}), lead=G.lead(); wash((lead||got[0]||pick(P)).id); paintRight(P,got,lost);
+    if(lead) when(900+(got.length+lost.length)*330+700,()=>{ if(stage.actors.includes(lead.actor)){ stage.crownOn(lead.actor); Sound.play('crown'); } });
     if(G.turn%5===0) when(2800+got.length*330,()=>$('.table')&&joseDash(castById[(lead||P[0]).id].c));
-    await screen('wide table',`<div class="top"><span class="tag">${esc(tag)}</span>${pauseBtn}</div><h1 class="big">${esc(head)}</h1>${line?`<p class="lede soft">${esc(line)}</p>`:''}<div class="spot"></div>${roll(P,p=>`<em><strong>${p.was??p.coats}</strong></em>`)}<button class="go press" data-ok><span>${esc(next)}</span></button>`,(el,done)=>onTap($('[data-ok]',el),()=>done()),{spot});
+    await screen('wide table',`<div class="top"><span class="tag">${esc(tag)}</span>${pauseBtn}</div><h1 class="big">${esc(head)}</h1>${line?`<p class="lede soft">${esc(line)}</p>`:''}<div class="spot"></div>${roll(P,p=>`<em><strong>${p.was??p.coats}</strong>${gap(p)?`<i class="${gap(p)>0?'won':'lost'}">${gap(p)>0?'+':'−'}${Math.abs(gap(p))}</i>`:''}</em>`)}<button class="go press" data-ok><span>${esc(next)}</span></button>`,(el,done)=>onTap($('[data-ok]',el),()=>done()),{spot});
     P.forEach(p=>delete p.was);
   }
 
@@ -77,7 +80,7 @@ export function makeParty(K){
     act:n=>['Take the phone and choose: charades, act it, hum it or say it.','You’ve got a minute. They need the title, or the words in bold.',n>2?'Tap whoever guesses it. You both get a coat.':'Every card they guess is a coat for you.'],
     who:()=>['One of you looks away. Everybody else sees who they are.','They ask, you tap yes or no. A wrong guess uses up a question too.','The sooner they get it, the more coats they win.'],
     off:()=>['Pass the phone round. Everybody sees the word, except one of you. That one’s Off Colour.','Say one word each about it. Off Colour has to bluff.','On three, all point at who you think it is.'],
-    mix:()=>['Look at a colour for three seconds.','Mix it from memory, with red, yellow and blue.','Everybody gets the same colour. Then see who came closest.'],
+    mix:()=>['Look at a colour for three seconds.',`Mix it from memory${K.clocks()?', in ten seconds':''}, with red, yellow and blue.`,'Everybody gets the same colour. Then see who came closest.'],
     point:()=>['Read the card out.','On three, everybody points at somebody.','Whoever gets the most fingers gets the paint.'],
     know:n=>['One of you picks between two things, in secret.',n>2?'On three, everybody else says which one, out loud.':'On three, the other one says which it was, out loud.','Right, and you get a coat. If nobody’s right, it goes to whoever kept the secret.'],
   };
@@ -157,7 +160,7 @@ export function makeParty(K){
     },{spot:{arrange(){}}});
   }
   async function itWas(G,p,w,r,pts){
-    stage.clear(); wash(p.id); const a=p.actor=stage.add(p.id,{x:0,fill:p.was/G.full()}); r.got?(a.happy(),Sound.play('right')):(a.sad(),Sound.play('wrong'));
+    stage.clear(); wash(p.id); const a=p.actor=stage.add(p.id,{x:0,fill:p.was/G.full()}); r.got?(a.happy(),Sound.play('right')):(a.oops(),Sound.play('wrong'));
     await screen('tale',`<div class="top"><span class="tag">${r.got?`Got it in ${num(r.n)}`:'Not this time'}</span>${pauseBtn}</div><div class="spot"></div><p class="lede">${esc(p.name)}, you ${r.got?'are':'were'}</p><h1 class="big" data-a>${esc(w[0])}</h1><div class="story glass"><p class="lede">${esc(w[4])}</p></div><button class="go press" data-ok><span>${pts?'Put the paint on':'Carry on'}</span></button>`,(el,done)=>{ const h=$('[data-a]',el); let s=parseFloat(getComputedStyle(h).fontSize); while((h.clientHeight>innerHeight*.17||$('.spot',el).clientHeight<110)&&s>26){ s-=2; h.style.fontSize=s+'px'; } onTap($('[data-ok]',el),()=>done()); onTap($('.spot',el),()=>{ Sound.play('wood'); a.spin(1); }); },{spot:{tall:2.7,wide:2,set:'paint'}});
   }
 
@@ -191,7 +194,7 @@ export function makeParty(K){
   async function unmask(G,who,odd){
     const hit=who===odd; stage.clear(); wash(who.id); const a=who.actor=stage.add(who.id,{x:0,fill:1}); a.nervous(); stage.dim(.42);
     await screen('verdict',`<div class="top"><span class="tag">The moment of truth</span>${pauseBtn}</div><div class="spot"></div><h1 class="big">Is it ${esc(who.name)}?</h1><p class="lede" data-l>&nbsp;</p><button class="go press" data-ok style="visibility:hidden"><span>Go on</span></button>`,(el,done)=>{ (async()=>{ Sound.play('suspense'); await wait(reduced?700:1500); Sound.play('suspense'); await wait(reduced?700:1500); stage.dim(0); const h=$('h1',el), l=$('[data-l]',el), ok=$('[data-ok]',el);
-        if(hit){ a.dye(POORLY); stage.splash(0,1.1,POORLY,30); Sound.play('splash'); a.sad(); h.textContent='Got you'; l.textContent=`${who.name} was Off Colour all along.`; $('span:last-child',ok).textContent='One last chance'; }
+        if(hit){ a.dye(POORLY); stage.splash(0,1.1,POORLY,30); Sound.play('splash'); a.oops(); h.textContent='Got you'; l.textContent=`${who.name} was Off Colour all along.`; $('span:last-child',ok).textContent='One last chance'; }
         else { a.shrug(); Sound.play('wrong'); h.textContent=`Not ${who.name}`; l.textContent='So who was it?'; await wait(1300); a.leap(-3.4,-.3,{t:.5,up:.7,then:()=>stage.remove(a)}); wash(odd.id); Sound.play('leap'); const b=odd.actor=stage.add(odd.id,{x:3,fill:1}); b.leap(0,0,{t:.5,up:.8,then:()=>{ Sound.play('land'); b.dance(); }}); await wait(500); b.dye(POORLY); stage.splash(0,1.1,POORLY,30); Sound.play('splash'); h.textContent=`It was ${odd.name}`; l.textContent='Off Colour, and nobody saw it.'; $('span:last-child',ok).textContent='Put the paint on'; }
         ok.style.visibility=''; ok.animate([{opacity:0,transform:'translateY(20px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'}); onTap(ok,()=>done()); })(); },{spot:{tall:2.7,wide:2,set:'paint'}});
   }
@@ -231,18 +234,22 @@ export function makeParty(K){
   }
   async function pour(p){
     const w=[0,0,0]; let c='#FFFFFF'; const show=()=>{ c=mixed(w); wash(paintOf(c),{now:true}); }; stage.clear(); stage.dressSet(null); await wash(paintOf('#ffffff')); show();
-    const out=await screen('wide mixing',`<div class="top"><span class="tag">${esc(p.name)}’s mix</span>${pauseBtn}</div><div class="spot"></div><p class="lede hint">Slide the paints up until this is the colour you saw.</p><div class="tubes">${POTS.map(([n,h],i)=>`<div class="tube" style="--fc:${h}" role="slider" tabindex="0" aria-label="${n}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-t="${i}"><i class="in"></i><b>${n}</b></div>`).join('')}</div><button class="go press" data-ok disabled><span>That’s it</span></button>`,(el,done)=>{
+    const out=await screen('wide mixing',`<div class="top"><span class="tag">${esc(p.name)}’s mix</span>${pauseBtn}</div>${clocks()?clockFace:''}<div class="spot"></div><p class="lede hint">Slide the paints up until this is the colour you saw.</p><div class="tubes">${POTS.map(([n,h],i)=>`<div class="tube" style="--fc:${h}" role="slider" tabindex="0" aria-label="${n}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-t="${i}"><i class="in"></i><b>${n}</b></div>`).join('')}</div><button class="go press" data-ok disabled><span>That’s it</span></button>`,(el,done)=>{
       const ok=$('[data-ok]',el); let note=0; $$('.tube',el).forEach((t,i)=>{ const set=v=>{ v=Math.max(0,Math.min(1,v)); if(v===w[i]) return; w[i]=v; t.style.setProperty('--v',v); t.setAttribute('aria-valuenow',Math.round(v*100)); ok.disabled=!w.some(x=>x>.02); show(); const s=Math.round(v*8); if(s!==note){ note=s; Sound.note(i*4+s-6,.22); } };
         const at=e=>{ const r=t.getBoundingClientRect(), m=26; set((r.bottom-m-e.clientY)/(r.height-m*2)); }; t.addEventListener('pointerdown',e=>{ t.setPointerCapture(e.pointerId); t.classList.add('held'); haptic(); at(e); }); t.addEventListener('pointermove',e=>{ if(t.classList.contains('held')) at(e); }); for(const k of ['pointerup','pointercancel']) t.addEventListener(k,()=>t.classList.remove('held'));
         t.addEventListener('keydown',e=>{ const d={ArrowUp:.02,ArrowRight:.02,ArrowDown:-.02,ArrowLeft:-.02}[e.key]; if(d){ e.preventDefault(); set(w[i]+d); } }); });
-      onTap(ok,()=>done(c));
+      // ten seconds, and then whatever's in the pot is what you've got
+      const lock=()=>{ T?.stop(); ok.style.visibility='hidden'; $('.tubes',el).inert=true; done(c); }, T=clocks()?countdown(el,MIXING,async()=>{ ok.style.visibility='hidden'; $('.tubes',el).inert=true; $('.hint',el).textContent='Time’s up'; Sound.play('tin'); haptic(); await wait(900); if(el.isConnected&&!el.classList.contains('leave')) done(c); }):null; onTap(ok,lock);
     },{spot:{arrange(){}}}); return out;
   }
-  // everybody wears what they mixed, against the real thing. The better the match, the harder they are to see
+  // the real colour runs down one side and everybody's mix sits right up against it, closest at the top. The better the match, the harder it is to see the join
   async function sideBySide(G,paint,made,what){
-    const P=G.players, best=Math.max(...P.map(p=>p.pc)), top=P.filter(p=>p.pc===best), up=[...P].sort((a,b)=>a.pc-b.pc); wash(paint); const L=P.map(p=>({id:p.id,name:p.name,tone:{...castById[p.id],...paintOf(made[p.id])}})), spot=lineUp(L,{fills:L.map(()=>1),under:78,set:null});
-    await screen('wide table blend',`<div class="top"><span class="tag">Colour ${G.turn} of ${G.len}</span>${pauseBtn}</div><h1 class="big">${what?`${esc(what)}.<br>Who blends in?`:'Who blends in?'}</h1><div class="spot"></div>${roll(P,p=>`<em data-pc="${p.id}"><strong>?</strong></em><small>&nbsp;</small>`)}<button class="go press" data-ok style="visibility:hidden"><span>${G.turn<G.len?'Next colour':'See who won'}</span></button>`,(el,done)=>{ (async()=>{ await wait(1100); for(const p of up){ const i=P.indexOf(p), a=L[i].actor, t=$(`[data-pc="${p.id}"]`,el); a.jump(3.4); Sound.note(up.indexOf(p)*2,.5); t.innerHTML=`<strong class="pop">${p.pc}</strong>%`; t.nextElementSibling.textContent=`${p.coats} in all`; await wait(reduced?200:520); } $('h1',el).textContent=best>=97?`${list(top.map(p=>p.name))}, that’s perfect`:top.length>1?`${list(top.map(p=>p.name))} tie`:`${top[0].name} blends in best`; top.forEach(p=>L[P.indexOf(p)].actor.happy()); Sound.play('right'); const ok=$('[data-ok]',el); ok.style.visibility=''; onTap(ok,()=>done()); })(); },{spot});
+    const L=[...G.players].sort((a,b)=>b.pc-a.pc), best=L[0].pc, top=L.filter(p=>p.pc===best); stage.clear(); stage.dressSet(null); wash(paint);
+    await screen('wide splits',`<div class="top"><span class="tag">Colour ${G.turn} of ${G.len}</span>${pauseBtn}</div><h1 class="big">${what?`${esc(what)}. How close did you get?`:'How close did you get?'}</h1><div class="heads"><b>The real one</b><b>${L.length>1?'What you mixed':'Your mix'}</b></div><div class="rows n${L.length}">${L.map(p=>{ const t=paintOf(made[p.id]); return `<div class="pair" data-r="${p.id}"><div class="real">${img(p.id)}<b>${esc(p.name)}</b></div><div class="mine" style="background:${t.c};color:${t.on}"><b>?</b><small></small></div></div>`; }).join('')}</div><button class="go press" data-ok style="visibility:hidden"><span>${G.turn<G.len?'Next colour':'See who won'}</span></button>`,(el,done)=>{ el.style.background=paint.c; shrinkTo($('h1',el));
+      (async()=>{ await wait(reduced?300:900); for(const [i,p] of [...L].reverse().entries()){ const r=$(`[data-r="${p.id}"]`,el); if(!el.isConnected) return; r.classList.add('in'); Sound.play('pour'); await wait(reduced?100:620); const b=$('.mine b',r); for(let n=0;n<=12;n++){ b.textContent=`${Math.round(p.pc*n/12)}%`; if(n%3===0) Sound.note(i*2+n/3,.3); await wait(reduced?0:34); } b.classList.add('pop'); $('small',r).textContent=`${p.coats} in all`; await wait(reduced?80:260); }
+        $('h1',el).textContent=best>=97?`${list(top.map(p=>p.name))}, that’s perfect`:top.length>1?`${list(top.map(p=>p.name))} tie`:`${top[0].name} got the closest`; shrinkTo($('h1',el)); top.forEach(p=>$(`[data-r="${p.id}"]`,el).classList.add('best')); Sound.play('right'); haptic(); const ok=$('[data-ok]',el); ok.style.visibility=''; onTap(ok,()=>done()); })(); },{spot:{arrange(){}}});
   }
+  const shrinkTo=h=>{ h.style.fontSize=''; let v=parseFloat(getComputedStyle(h).fontSize); while(v>22&&h.offsetHeight>v*2.3){ v-=2; h.style.fontSize=v+'px'; } };
 
   /* ------------------------------------------------------------------ true colours: two coats of paint, and one of them is you */
   const WET=[['#6A2CE0','top'],['#F4560F','quiz'],['#E3217B','party'],['#1668EE','five']], UNDER=['#F4560F','#E3217B','#1668EE','#0B9460','#6A2CE0','#D01F2C'], NEAR=[['#F4560F','#D01F2C'],['#E3217B','#D01F2C'],['#6A2CE0','#1668EE'],['#F4560F','#E3217B']];
@@ -271,7 +278,7 @@ export function makeParty(K){
   }
 
   /* ------------------------------------------------------------------ a game */
-  const show=async G=>{ const {makeShow}=await import('./show.js'); return (shows??=makeShow({...K,deal,table,countIn,faceOf,num,cap}))(G); }; let shows=null;
+  let shows=null; const show=async G=>{ await show.ready(); return shows(G); }; show.ready=async()=>{ const {makeShow}=await import('./show.js'); shows??=makeShow({...K,getReady,deal,table,countIn,faceOf,num,cap}); };
   const only=k=>G=>{ if(!G.show) G.show={keys:[k],level:1,bet:false,only:true,r:0,i:0}; return show(G); };
   const GAMES={show,under:only('under'),tune:only('tune'),scene:only('scene'),film:only('film'),acts:only('acts'),act,who,off,mix,point,know}, SAY_IT={show:'The cleverest person in the room, tonight.',scene:'Knows a drama when they see one.',film:'Should be reviewing films for a living.',under:'Ought to be running a gallery.',tune:'Perfect pitch, and doesn’t mind who knows it.',acts:'Never lost for words.',act:'Nobody performs it better.',who:'Nobody asks a better question.',off:'Never believe that face again.',mix:'The best eye for colour in the room.',point:'Pointed at more than anybody. That’s fame.',know:'Knows everybody here inside out.'};
   const FULL={show:(l,n,G)=>Math.max(4,Math.ceil((G.show?.keys.length||3)*l*1.5/n)),scene:(l,n)=>Math.max(3,Math.ceil(l*3.4/n)),film:(l,n)=>Math.max(3,Math.ceil(l*3.4/n)),acts:(l,n)=>Math.max(3,Math.ceil(l*3.4/n)),under:(l,n)=>Math.max(3,Math.ceil(l*4/n)),tune:(l,n)=>Math.max(3,Math.ceil(l*4/n)),act:(l,n)=>l*(n>2?10:6),who:l=>l*3,off:l=>Math.ceil(l*1.2),mix:l=>l*100,point:(l,n)=>Math.ceil(l*1.8/n),know:(l,n)=>Math.max(2,Math.ceil(l*(n-1)*.7))}; // about what it takes to win, so the paint climbs at a sensible speed
@@ -286,10 +293,10 @@ export function makeParty(K){
     lead(){ const t=this.first(); return t.length===1?t[0]:null; }
     scores(p){ return K.tally(this.players.map(x=>({id:x.id,name:x.name,n:x.coats,c:castById[x.id].c,on:castById[x.id].on,me:x===p})),0); }
     async play(){
-      if(!this.told&&this.mode!=='show'){ if(await how(this)===BACK){ store.del('game'); return BACK; } this.told=true; } if(this.mode!=='show') this.heads(); if(await GAMES[this.mode](this)===BACK){ store.del('game'); return BACK; } store.del('game');
-      let W=this.first(), quick=false; if(this.mode==='who'&&W.length>1){ const least=Math.min(...W.map(p=>p.asked||0)), Q=W.filter(p=>(p.asked||0)===least); quick=Q.length<W.length; W=Q; } const top=Math.max(1,...this.players.map(p=>p.coats)); this.players.forEach(p=>p.goal=top); if(this.mode==='mix') this.players.forEach(p=>delete p.tone); this.winners=W.length?W:this.players;
-      return finale(this,{say:!W.length?'Not a drop of paint between you. Have a crown each.':W.length>1?'Dead level, so there’s a crown each.':quick?'Level on paint, but needed the fewest questions.':SAY_IT[this.mode]});
+      if(!this.told&&this.mode!=='show'){ if(await how(this)===BACK){ store.del('game'); return BACK; } this.told=true; } if(this.mode!=='show') this.heads(); if(await GAMES[this.mode](this)===BACK){ store.del('game'); return BACK; }
+      let W=this.first(), quick=false; if(this.mode==='who'&&W.length>1){ const least=Math.min(...W.map(p=>p.asked||0)), Q=W.filter(p=>(p.asked||0)===least); quick=Q.length<W.length; W=Q; } let settled=false; if(W.length>1){ await show.ready(); W.forEach(p=>p.goal=this.full()); const D=await shows.decide(this,W); if(D.length===1){ settled=true; if(this.mode!=='mix') D[0].coats++; W=D; } } store.del('game'); const top=Math.max(1,...this.players.map(p=>p.coats)); this.players.forEach(p=>p.goal=top); if(this.mode==='mix') this.players.forEach(p=>delete p.tone); this.winners=W.length?W:this.players;
+      return finale(this,{say:!W.length?'Not a drop of paint between you. Have a crown each.':W.length>1?'Dead level, so there’s a crown each.':settled?'Dead level on paint, and nearest in the decider.':quick?'Level on paint, but needed the fewest questions.':SAY_IT[this.mode]});
     }
   }
-  return {Room};
+  return {Room,getReady};
 }

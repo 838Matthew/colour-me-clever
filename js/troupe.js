@@ -219,7 +219,7 @@ class Direct{
     this.beats=this.plan(action);
   }
   thing(o,i,late){ const p=this.k.prop(o.y>1.2?'up':o.x<-.3?'left':o.x>.3?'right':'up',late), outer=new T.Group(), inner=new T.Group(); p.add(outer); outer.add(inner); const f=MADE[o.id], b=f?f(this.k,inner,o.tone):picture(this.k,inner,o.id,o.tone); if(!f&&!SHEET[o.id]) console.error('no prop',o.id,'in',this.name); const flat=['hole','puddle','mat','pond','isle','sheet'].includes(o.id), big=b.w>1.55||b.h>2; return new Thing(this,{...o,z:o.z??(f?(flat?.15:big?-.75:['wall','door','arch','fence','gate','box','ledge','house','bridge'].includes(o.id)?-.40:.30):.42),o:outer,inner,pic:!f,pivot:!f||b.roll,...b,n:i}); }
-  who(s){ if(s==='*') return this.people; const r=[...s].map(c=>c>='A'&&c<='F'?this.people[c.charCodeAt(0)-65]:c>='1'&&c<='9'?this.stuff[+c-1]:null); if(r.some(x=>!x)) console.error('nobody called',s,'in',this.name); return r.filter(Boolean); }
+  who(s){ if(s==='*') return this.people; const r=[...s].map(c=>c>='A'&&c<='H'?this.people[c.charCodeAt(0)-65]:c>='1'&&c<='9'?this.stuff[+c-1]:null); if(r.some(x=>!x)) console.error('nobody called',s,'in',this.name); return r.filter(Boolean); }
   plan(action){
     const beats=[[0,()=>{ this.tw=[]; this.all.forEach(t=>t.reset()); this.rains=this.rain||0; this.snows=this.snow||0; this.people.forEach(p=>p.a&&this.look(p)); }]]; let t=.9;
     for(const step of action.split(';').map(s=>s.trim()).filter(Boolean)){ let long=0; for(let part of step.split('&').map(s=>s.trim())){ let hold=null, free=false, m; if(m=part.match(/\s*:([\d.]+)$/)){ hold=+m[1]; part=part.slice(0,m.index); } if(part.endsWith('~')){ free=true; part=part.slice(0,-1).trim(); } const w=part.split(/\s+/); let d;
@@ -240,7 +240,7 @@ class Direct{
   spray(x,y,cols,n=26,force=1){ for(let i=0;i<n;i++) this.k.s.drop(x+(random()-.5)*.4,y,.35,(random()-.5)*4*force,(.6+random()*3)*force,(random()-.2)*1.6,.026+random()*.04,cols[i%cols.length]); }
   // one direction for one person or thing: [how long to wait, what to do]
   verb(o,v,args,hold,i){
-    const A=o.a, N=args.map(x=>+x), Q=o.q, d=this, k=this.k, num=(j,e)=>args[j]!==undefined&&!isNaN(N[j])?N[j]:e, spot=s=>{ if(s===undefined) return null; const m=String(s).match(/^([A-F1-9])([+-][\d.]+)?$/); if(m&&!/^\d/.test(s)||/^#/.test(s)){ const T0=d.who(m?m[1]:s[1])[0]; return {o:T0,dx:m&&m[2]?+m[2]:0}; } return null; };
+    const A=o.a, N=args.map(x=>+x), Q=o.q, d=this, k=this.k, num=(j,e)=>args[j]!==undefined&&!isNaN(N[j])?N[j]:e, spot=s=>{ if(s===undefined) return null; const m=String(s).match(/^([A-H1-9])([+-][\d.]+)?$/); if(m&&!/^\d/.test(s)||/^#/.test(s)){ const T0=d.who(m?m[1]:s[1])[0]; return {o:T0,dx:m&&m[2]?+m[2]:0}; } return null; };
     const XY=(s,oldY)=>{ const p=spot(s); if(p) return ()=>[p.o.q.x+p.dx,null]; if(/^#\d/.test(s||'')) { const m=s.match(/^#(\d)([+-][\d.]+)?/), T0=d.who(m[1])[0]; return ()=>[T0.q.x+(m[2]?+m[2]:0),null]; } const [x,y]=String(s??'').split(',').map(Number); return ()=>[isNaN(x)?o.q.x:x,isNaN(y)?null:y]; };
     const far=(s,sp)=>{ const f=XY(s); return {f,sp}; };
     if(A&&MOODS.includes(v)&&!args.length){ if(v==='laugh') return [.9,()=>{ A.feel('laugh').set({headX:-.2,leanX:-.12}); A.kick({squash:2}); }]; return [v==='think'?1.0:.6,()=>{ if(v==='think'&&!o.legs) A.set({headZ:.15}); if(v==='wow') A.kick({squash:3}); A.feel(v); }]; }
@@ -257,7 +257,7 @@ class Direct{
       case 'rise': return [hold||1.2,()=>{ o.q.v=true; d.go(o,{y:o.q.y+num(0,1)},hold||1.2); }];
       case 'sink': return [hold||1.4,()=>{ d.go(o,{y:o.q.y-num(0,1.5)},hold||1.4); }];
       case 'drop': return [hold||.55,()=>{ const y=num(0,o.q0.y); o.q.v=true; o.tie=null; o.q.y=max(5.5,y+4); d.go(o,{y},hold||.5,{kind:u=>u*u,end:()=>{ Sound.play('land'); d.shock=max(d.shock,o.size>1.2?1:.4); if(A) A.kick({squash:-6}); else { o.q.sy=.8; d.turn(o,{sy:1},.25); } d.spray(o.q.x,y+.05,['#FFFFFF','#E8DCC0'],8,.6); }}); }];
-      case 'roll': { const {f}=far(args[0]); const x1=parseFloat(args[0]), D=hold||clamp(abs((isNaN(x1)?0:x1)-(o.px??o.x))/2.6,.5,2.6); if(!isNaN(x1)) o.px=x1; return [D,()=>{ const [x]=f(), R=(o.roll||.5)*o.q.s; if(A) A.feel('wow'); d.go(o,{x,r:o.q.r-(x-o.q.x)/(A?.45:R)},D,{kind:u=>u}); }]; }
+      case 'roll': { const {f}=far(args[0]); const x1=parseFloat(args[0]), D=hold||clamp(abs((isNaN(x1)?0:x1)-(o.px??o.x))/2.6,.5,2.6); if(!isNaN(x1)) o.px=x1; return [D,()=>{ const [x]=f(), R=(o.roll||.5)*o.q.s; if(A){ A.feel('wow'); const x0=o.q.x, y0=o.q.y, r0=o.q.r, h=1.05*o.q.s, th=-(sign(x-x0)||1)*2*PI*Math.max(1,Math.round(abs(x-x0)/2.4)); o.tie=null; d.tw=d.tw.filter(w=>!(w.o===o&&w.m)); d.tw.push({o,m:1,t:0,d:max(.05,D),f:u=>{ const a=th*u; o.q.x=x0+(x-x0)*u+h*Math.sin(a); o.q.y=y0+h-h*Math.cos(a); o.q.r=r0+a; },end:()=>{ o.q.x=x; o.q.y=y0; o.q.r=r0; }}); return; } d.go(o,{x,r:o.q.r-(x-o.q.x)/R},D,{kind:u=>u}); }]; }
       case 'pull': { const s=num(0,-1); return [1,()=>{ A&&A.set({leanZ:s*-.25,lx:-1.4,rx:-1.4,lz:0,rz:0}); }]; }
       // falling, turning, changing size
       case 'fall': { const s=num(0,(o.px??o.x)>.2?-1:1); return [hold||.6,()=>{ if(A){ o.legs=0; A.feel('wow').set({lz:2,rz:2}); } d.turn(o,{r:-s*D90,x:o.q.x-(abs(o.q.x)<.7&&A?s*1.0*o.q.s:0)},hold||.45,()=>{ Sound.play('land'); d.shock=max(d.shock,.4); A&&A.kick({squash:-3}); }); }]; }
@@ -282,7 +282,7 @@ class Direct{
       case 'vanish': return [.45,()=>{ d.spray(o.q.x,o.q.y+o.high*.5,['#FFFFFF','#FFE27A','#C9B8FF'],30); o.q.v=false; Sound.play('ting'); }];
       case 'burst': return [.45,()=>{ const c=args[0]?args[0].split(',').map(x=>HUE[x]||x):['#FF8010','#FFE27A','#E3202B']; d.spray(o.q.x,o.q.y+o.high*.5,c,46,1.5); o.q.v=false; d.shock=.9; Sound.play('snap'); }];
       // moods and gestures
-      case 'cry': return [1.4,()=>{ if(A){ A.feel('sad').set({headX:.3,lz:.6,rz:.6}); k.cry(A,16,.8); } }];
+      case 'cry': return [1.4,()=>{ if(A){ if(!k.tears) return void A.oops(); A.feel('sad').set({headX:.3,lz:.6,rz:.6}); k.cry(A,16,.8); } }];
       case 'wail': return [1.9,()=>{ if(A){ A.feel('sad').set({lz:2.5,rz:2.5,headX:-.3}); k.cry(A,40,1.4); Sound.play('groan'); d.after(o,.9,()=>A.set({lz:1.2,rz:1.2,headX:.3})); } }];
       case 'dry': return [.2,()=>{ A&&k.cry(A,0); }];
       case 'gasp': return [.8,()=>{ if(A) A.feel('wow').set(POSE.cover).kick({squash:4}); }];

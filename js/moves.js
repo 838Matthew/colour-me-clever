@@ -17,11 +17,11 @@ export class Actor extends Figure{
     this.clock=nth++*1.7; this.y=0; this.vy=0; this.spinA=0; this.spinV=0; this.air=false; this.base='calm'; this.nextBlink=1+Math.random()*3; this.nextGlance=2+Math.random()*3; this.script=[]; this.topSpin=0; this.topV=0; this.energy=1;
     this.x=0; this.z=0; this.path=null; this.floor=0; this.onLand=null; this.glowT=0; this.face=0;
   }
-  reset(){ this.dye(null); for(const k in JOINTS){ const j=this.j[k]; j.x=j.t=JOINTS[k][0]; j.v=0; } this.y=this.vy=this.x=this.z=this.spinA=this.spinV=this.floor=this.face=this.topV=0; this.air=false; this.path=null; this.script=[]; this.shaking=false; this.onLand=null; this.climb=null; while(this.crownSpot.children.length) this.crownSpot.remove(this.crownSpot.children[0]); this.crown=null; this.feel('calm'); }
+  reset(){ this.brave=false; this.dye(null); for(const k in JOINTS){ const j=this.j[k]; j.x=j.t=JOINTS[k][0]; j.v=0; } this.y=this.vy=this.x=this.z=this.spinA=this.spinV=this.floor=this.face=this.topV=0; this.air=false; this.path=null; this.script=[]; this.shaking=false; this.onLand=null; this.climb=null; while(this.crownSpot.children.length) this.crownSpot.remove(this.crownSpot.children[0]); this.crown=null; this.feel('calm'); }
   set(o){ for(const k in o) this.j[k].t=o[k]; return this; }
   kick(o){ for(const k in o) this.j[k].v+=o[k]; return this; }
   rest(){ for(const k in JOINTS) if(k!=='yaw') this.j[k].t=JOINTS[k][0]; return this; }
-  feel(m){ this.base=m; this.mood(m); this.nextBlink=this.clock+1.4+Math.random()*2.5; return this; }
+  feel(m){ if(m==='sad'&&this.brave) m='wow'; this.base=m; this.mood(m); this.nextBlink=this.clock+1.4+Math.random()*2.5; return this; }
   run(list){ this.script=list.map(([t,f])=>[this.clock+t,f]); return this; }
   jump(v){ this.vy=v; this.air=true; this.kick({squash:3.2}); return this; }
   // ---- moves ----
@@ -33,7 +33,8 @@ export class Actor extends Figure{
     [1.75,()=>this.set({lz:2.5,rz:2.5,headZ:-.10})],[2.0,()=>this.set({headZ:.08,headX:0})],[2.5,()=>this.idle('happy')]]); }
   cheer(){ return this.rest().feel('happy').set({lz:2.45,rz:2.45,le:.05,re:.05,headX:-.12}).run([[.1,()=>this.jump(3.2)],[.7,()=>this.jump(2.8)],[1.25,()=>this.set({lz:2.2,rz:2.9})],[1.5,()=>this.set({lz:2.9,rz:2.2})],[1.9,()=>this.idle('happy')]]); }
   clap(n=6){ const s=[]; this.rest().feel('happy').set({lx:-1.15,rx:-1.15,lz:.05,rz:.05,le:.55,re:.55}); for(let i=0;i<n;i++){ s.push([.22+i*.24,()=>this.set({le:.95,re:.95})],[.34+i*.24,()=>this.set({le:.45,re:.45})]); } s.push([.3+n*.24,()=>this.idle('happy')]); return this.run(s); }
-  sad(){ return this.rest().feel('wow').set({headX:-.10}).run([[.32,()=>{ this.feel('sad').set({headX:.42,leanX:.17,lx:-.10,rx:-.10,lz:.16,rz:.16,le:-.02,re:-.02,squash:-.07,topY:-.02}); this.kick({topZ:1.2}); }],[1.1,()=>this.set({headY:.22})],[1.7,()=>this.set({headY:-.20})],[2.3,()=>this.set({headY:0,headX:.30})]]); }
+  // got it wrong: a gasp, a hand over the face, a shake of the head, and then they laugh it off
+  oops(){ return this.rest().feel('wow').set({headX:-.12,lz:1.5,rz:1.5,le:.6,re:.6}).run([[.36,()=>this.set({cr:1,lz:.36,rz:.46,le:-.22,re:-.22,headX:.20,leanX:.08})],[.75,()=>this.set({headY:.20})],[1.0,()=>this.set({headY:-.20})],[1.25,()=>this.set({headY:.12})],[1.5,()=>this.rest().feel('laugh').set({headX:-.10})],[2.3,()=>this.idle('happy')]]); }
   think(){ return this.rest().feel('think').set({headZ:.15,headX:-.06,headY:.14,rx:-1.35,rz:-.10,re:1.05,rex:-1.15,lx:-.55,lz:.02,le:.95,lex:-.85}).run([]); }
   nervous(){ return this.rest().feel('wow').set({lx:-1.5,rx:-1.5,lz:-.04,rz:-.04,le:.42,re:.42,lex:-1.35,rex:-1.35,squash:-.05,headX:.05}).run([]).tremble(); }
   // both hands over the eyes. Now and then one slips for a peep, and goes straight back

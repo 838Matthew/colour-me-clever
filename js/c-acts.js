@@ -54,10 +54,10 @@ export const ACTS=`
 2 You can lead a horse to water|field|cherry@.2 🐎*1.5@-1.0 pond*.5@1.2|A pull 1; A walk .8 & 1 go -.1; A point R; 1 shake; A beg; 1 flip; A cry; 1 off L|...but you can't make it drink
 1 A wolf in sheep's clothing|hills|🐑*.8@-1.3 vi@-.6 🐑*.8@1.3 !🐺*1.1@.5 🐑*1.2@.5,0,.5|1 jump & 2 jump; 1 jump; 4 shake; 4 hop 1.8; 3 show; A gasp; 3 shake; A off L; 1 off L & 2 off R|Somebody dangerous who looks harmless
 2 Straight from the horse's mouth|field|navy@-1.1 🐴*1.6@.7|A think; 1 shake; 1 say 📰; A gasp; A nod; A happy|From somebody who really knows
-1 Get off your high horse|castle|earl@.4,1.2,.2 🐎*1.8@.4 terry@-1.3|A nose; A smug; B point R; B stamp; B no; A gasp; A fall; A sad|Stop behaving as if you're better than everyone
+1 Get off your high horse|castle|earl@.4,1.2,.2 🐎*1.8@.4 terry@-1.3|A nose; A smug; B point R; B stamp; B no; A gasp; A leap 1.5,0 .8; A fall|Stop behaving as if you're better than everyone
 2 Don't look a gift horse in the mouth|room|goldie@-1.2 🐎*1.6@.7 🎀*.6@.4,1.5|2 with 1; A clap; A walk -.5; A look R; A think; 1 shake; A gasp; 1 hop .9; A no|Don't find fault with a present
 2 Flogging a dead horse|desert|maroon@-1.0 🐎*1.5@.6 stick*.7@-1|1 tip 180; A hold 2; A bash; A think; A bash; A cry; A shrug|Wasting effort on something hopeless
-1 Put the cart before the horse|field|lemmy@-1.6 cart*.9@.5 🐎*1.1@-.6|A happy; 2 shake; 2 go -.4 & 1 go .8; A think; A look R; A gasp; A cover|To do things in the wrong order
+1 Put the cart before the horse|field|lemmy@-1.7 cart*.9@-.5 🐎*1.1@1.0|A happy; 2 shake; 2 go .7 & 1 go -.7; A think; A look R; A gasp; A cover|To do things in the wrong order
 1 Cry over spilt milk|kitchen|rosie@-.8 🥛*.9@.5 !puddle:white@1.0|A happy; A point R; 1 tip 90; 2 show; A gasp; A wail; A wail|To be upset about what can't be changed
 2 Bring home the bacon|room|terry@-1.7 rosie@1.0 🥓*.9@-1.3|A take 1; A walk -.2; B clap; A happy; 1 grow 1.6; B hug A; A smug|To earn the money for the family
 2 Bite off more than you can chew|kitchen|coco@-.8 🍔*2.2@.8|A happy; A walk -.4; A eat; A wow; 1 grow 1.1; A shake; A back; A fall -1|To take on far too much
@@ -68,7 +68,7 @@ export const ACTS=`
 2 Full of beans|green|clem@0 !🫘*.5@-.8 !🫘*.5@.8 !🫘*.5@0,2.4|A eat; A wow; A jump; 1 pop; A jump; 2 pop; A spin 3; 3 pop; A dance|Full of energy
 1 In a pickle|kitchen|olive@0 🥒*2.0@-.9 🥒~*2.0@.9|A think; 1 hop -.5; A gasp; 2 hop .5; A shove; 1 shake & 2 shake; A tremble; A wail|In trouble
 3 Cool as a cat|nightstreet|jett@-1.2 !🕶️*.5 🐈‍⬛*1.1@.7|A wear 1 -.55; A smug; 2 jump; A cross; A dance|Very relaxed and stylish
-1 The cat's whiskers|pink|vi@-1.2 🐱*1.5@.7 mirror*.8@1.6|1 bob; A clap; 1 grow 1.2; A sing|Something absolutely excellent
+2 The cat's whiskers|pink|vi@-1.2 🐱*1.5@.7 mirror*.8@1.6|1 bob; A clap; 1 grow 1.2; A sing|Something absolutely excellent
 1 Curiosity killed the cat|room|rosie@-1.4 🐈*1.0@-.5 box*.9@.8|1 hop .1; 2 shake; 1 hop .8,.9; 2 shake; bang .8 1; 1 fall; A gasp; A wail|Being nosy can get you into trouble
 1 Cat got your tongue?|room|navy@-1.0 lime@1.1 !🐈*1.0@.1 !👅*.5@.1,.8|A sing; 1 drop; A gasp; 2 show; B point L; 1 off R & 2 off R; A no; A beg|Why aren't you saying anything?
 2 Look what the cat dragged in|room|rosie@1.3 🐈*.9@-.7 terry*.7@-1.7|A wave; A gasp; 1 hop -.2 & B roll -1; 1 hop .3 & B roll -.6; B stand; B cry; A cover|Look who's turned up, and in what a state
@@ -77,13 +77,13 @@ export const ACTS=`
 2 As free as a bird|sky|goldie@0 🦅*1.0@-1.4,1|A out; 1 fly 1.2,2.6; A leap .6 1.5; 1 flip; A leap -.6 1.6; 1 fly -1.2,3; A cheer|Able to do whatever you like
 1 A bird in the hand is worth two in the bush|green|ivory@-1.2 🐦*.5@-.6,1 bush@1.0,0,.2 !🐦*.5@.7,1.1 !🐦*.5@1.3,1.1|A hold 1; A happy; 3 pop & 4 pop; A gasp; A walk -.2; 3 off U & 4 off U; A look D; A happy|Be content with what you have
 2 A little bird told me|field|rosie@-.4 🐦*.5@1.4,2.5 clem@-1.6|1 fly .3,1.6; 1 say 🤫; A gasp; A smug; B beg; A no; A laugh|I know, but I won't say who told me
-1 As the crow flies|village|amber@-1.5 🐦‍⬛*.8@-1.0,1.5 house*.7@.2 🏁*.8@1.5|1 fly 1.4,1.6; A run -.4; A walk -1.2; A run -.4; A cry; 1 jump|In a straight line
+2 As the crow flies|village|amber@-1.5 🐦‍⬛*.8@-1.0,1.5 house*.7@.2 🏁*.8@1.5|1 fly 1.4,1.6; A run -.4; A walk -1.2; A run -.4; A cry; 1 jump|In a straight line
 3 Swan song|stage|ivory@-1.4 🦢*1.4@.4 !🎵*.5@.9,1.5 !🎶*.5@1.3,1.0|1 bob; 2 show; 3 show; A clap; 1 swing .3; 1 tip 90; A wail|A last performance
 2 Take somebody under your wing|farm|goldie@-.7 🐥*.7@.9 🪽*.9@0,.5|1 shake; 1 hop .5; A hug #1; 2 swing .3; A happy; 1 jump|To look after somebody new
 1 As wise as an owl|night|umber@-1.1 🦉*1.3@.6 📖*.6@1.4|A think; 1 say 🤔; 1 say 💡; A gasp; A nod; A clap|Very clever
 1 Wild goose chase|field|earl@-1.5 !🪿*1.0@-.4|1 show; A run -.8; 1 hop 1.2; A run .4; 1 flip; 1 leap -1.3 1.5; A run -.5; 1 flip; 1 leap 1.4 1.7; A faint|A search that gets you nowhere
 3 What's good for the goose is good for the gander|farm|🪿*1.0@-1.0 🪿~*1.2@.9 🍰*.6@0|1 jump; 3 hop -.6; 1 shake; 3 hop .5; 2 shake; 1 jump & 2 jump|One rule for everybody
-1 A sitting duck|hills|lime@1.4 pond*.8@-.4 🦆*.8@-.4,.1 🎯*.9@-.4,.9,-.3|2 bob; A think; A point L; 2 shake; A throw 2 1.2,2|An easy target
+1 A sitting duck|hills|lime@1.4 pond*.8@-.4 🦆*.8@-.4,.1 🎯*.9@-.4,.9,-.3|2 bob; A think; A point L; 3 shake; A gasp; 2 bob; A no|An easy target
 1 Like water off a duck's back|blue|navy@1.2 🦆*1.4@-.5 bucket@1|A lift 2; A walk .3; 2 fly -.4,2.4; 2 tip -110; splash -.4; rain; A gasp; 1 jump; rain off; A sad|Criticism that doesn't bother somebody at all
 1 Dead as a dodo|jungle|vi@-1.3 🦤*1.4@.5 !🪦*.9@.5|1 bob; A wave; 1 shake; 1 tip 90; A gasp; 1 hide; 2 drop; A wail|Completely finished
 1 Like a fish out of water|beach|rosie@1.4 🐠*1.0@-.6,0 pond*.4@-1.4|1 jump; 1 hop -.1; 1 hop .4; 1 tip 180; A gasp; 1 hop -.3; 1 shake; A cover|Feeling out of place
@@ -137,7 +137,7 @@ export const ACTS=`
 3 Stir up a hornets' nest|forest|maroon@-1.1 stick*.8@-.7 🪹*.9@.6,1.6 !🐝*.4@.3,1.6 !🐝*.4@.8,1.8 !🐝*.4@.6,1.3|A take 1; A bash; 2 shake; 3 pop & 4 pop & 5 pop; A gasp; 3 fly -.9,2.2 & 4 fly -1.2,2 & 5 fly -.7,1.6; A wail; A off L|To cause a lot of angry trouble
 1 Have ants in your pants|field|terry@0 !🐜*.4@-.5 !🐜*.4@.5 !🐜*.4@.1|1 show & 2 show & 3 show; A think; 1 hop -.1,.5; A gasp; A jump; A spin 2; A dance; A shake|To be unable to keep still
 1 Make a mountain out of a molehill|field|coco@-1.4 heap:mud*.35@.6 !🏔️*2.2@.6|A trip; A look D; A gasp; 1 hide; 2 pop; 2 grow 1.2; A wail; A point R|To make a small problem seem huge
-1 As snug as a bug in a rug|bedroom|🐞*.9@0,.1 mat:purple*.9@0 vi@1.5|1 hop 0,.0; 2 wide .5; 2 tip 0; 1 bob; A happy; A sleep|Very cosy
+3 As snug as a bug in a rug|bedroom|🐞*.9@0,.1 mat:purple*.9@0 vi@1.5|1 hop 0,.0; 2 wide .5; 2 tip 0; 1 bob; A happy; A sleep|Very cosy
 1 At a snail's pace|field|jett@-1.4 🐌*1.0@-.8 🏁*.8@1.4|1 go -.5 :1.6; A think; 1 go -.2 :1.6; A sit; A sleep; 1 go .1 :1.6; A wail|Terribly slowly
 1 Open a can of worms|kitchen|earl@-1.1 🥫*1.0@.2 !🪱*.6@-.2 !🪱*.6@.6 !🪱*.6@.2,.9|A think; A hit; 1 shake; 4 pop; 2 pop & 3 pop; A gasp; 2 hop -.8 & 3 hop 1.2; A off L|To start something that causes lots of problems
 2 The snake in the grass|jungle|clem@-1.0 bush:lime*.7@.7,0,.5 !🐍*1.0@.7|A happy; A walk -.4; 2 rise .3; A look L; 2 hop .2; A gasp; A leap -1.4 1.5; A wail|Somebody you thought was a friend
@@ -145,7 +145,7 @@ export const ACTS=`
 2 Leapfrog|field|lime@-1.2 🐸*.9@0 🐸*.9@1.0|1 jump; A leap .5 1.4; A leap 1.5 1.4; A cheer; 1 jump & 2 jump|Jumping over the one in front
 1 A frog in your throat|stage|tickled@0 !🐸*.6@.2,1.3|A sing; A gasp; A shake; A back; 1 pop; 1 hop 1.2,0; A cover; 1 jump|A croaky voice
 1 Let your hair down|nightcity|rosie@-.7+plait*1.0 jett@1.2|A smug; B say 🎶; A think; A dance; A spin 2; B clap; A party|To relax and enjoy yourself
-1 Pull your socks up|green|earl@1.2 lemmy@-.8 🧦*.8@-.7,0,.5|B stamp & A stamp; B sad; 1 rise .5; B tall; B happy; A clap|To start trying harder
+1 Pull your socks up|green|earl@1.2 lemmy@-.8 🧦*.8@-.7,0,.5|B stamp & A stamp; B sad; 1 rise .25; B tall; B happy; A clap|To start trying harder
 1 Get out of bed on the wrong side|bedroom|coco@0,.6,-.2 bed:blue*.9@0 cherry*.8@1.7|A sleep; A hop -1.5,0; A shake; A stamp; B wave; A stamp; B gasp|To be grumpy all day
 1 Hit the sack|bedroom|terry@-1.2 sack*1.3@.6|A blink; A walk -.3; A punch; 1 shake; A punch; 1 shake; A sleep; A fall 1|To go to bed
 2 Hit the hay|farm|clem@-1.4 hay*.8@.7|A blink; A walk -.4; A hit; dust .4; A hit; A sleep; A fall 1|To go to bed
@@ -164,8 +164,8 @@ export const ACTS=`
 2 In the nick of time|street|goldie@-1.6 🚂*1.7@.7|1 shake; A run -.6; A trip; 1 go 1.4; A run .3; A leap 1.4,1.2 1.2; A with 1; 1 off R & A cheer|Only just soon enough
 2 A stitch in time saves nine|room|tickled@-1.0 👕*1.5@.7 needle*.9@-.3 !9️⃣*.6@.9,1.6|A take 2; A bash; 1 shake; A bash; 3 pop; A clap; A party|Fix a small problem before it gets bigger
 2 Third time lucky|field|lemmy@-1.6 fence*.8@.2|A run -.7; A trip; A run -1.4; A run -.7; A trip; A run -1.4; A run -.7; A leap 1.4 1.3; A cheer|The third go often works
-1 Pie in the sky|sky|coco@-.8 🥧*1.2@.8,2.6|1 bob; A look U; A reach; A jump; A jump; 1 fly .8,3.2; A jump; A cry|A lovely idea that will never happen
-1 Every cloud has a silver lining|hills|earl@-.9 ☁️*1.8@.4,2.0 !ring:silver*.01@.4,2|A sad; rain; A cry; rain off; 1 shake; sparks .4 2.4 silver; A look U; A gasp; A happy|There's something good in every bad thing
+1 Pie in the sky|sky|coco@-.8 🥧*1.2@.8,2.6|1 bob; A look U; A reach; A jump; A jump; 1 fly .8,2.9; A jump; A cry|A lovely idea that will never happen
+1 Every cloud has a silver lining|hills|earl@-.9 ☁️*1.8@.4,2.0 !☁️:silver*2.05@.4,1.92,-.12|A sad; rain; A cry; rain off; 1 shake; 2 show; sparks .4 2.4 silver; A look U; A gasp; A happy|There's something good in every bad thing
 2 Head in the clouds|sky|ivory*1.25@0 ☁️*1.6@0,2.1,.75 ☁️*.9@-1.4,1.5|A happy; 1 bob; A walk .4; A walk -.4; A trip; A happy; A sing|Dreaming, not paying attention
 2 Chase rainbows|hills|clem@-1.4 🌈*2.0@.7,.5|A happy; A run -.2; 1 fly 1.2,1; A run .4; 1 fly -1.0,1.2; A run -.6; 1 off R; A wail|To chase something you'll never get
 3 Steal somebody's thunder|storm|jett@-1.0 cherry@1.1,.1 ⚡*1.2@.3,1.8|B cheer; 1 shake; A sneak -.5; A take 1; A off L; B gasp; B wail|To take the attention that belonged to somebody else
@@ -207,10 +207,10 @@ export const ACTS=`
 2 If the shoe fits, wear it|palace|goldie@-.8 👠*.9@.8 olive*.9@1.6|B point L; A walk .1; A foot; 1 hop .1; A wow; A dance|If it's true of you, accept it
 2 Walk a mile in my shoes|field|ivory@-1.4 👞*.6@-.9 👞*.6@-.6|A hop -.75; 12 with A; A walk .2; A walk 1.2; A sad; A sit; A cry|Try to understand how I feel
 2 Follow in somebody's footsteps|snow|earl@.2 lemmy*.6@-1.5 👣*.8@-.6,0,.1|A walk 1.4; B hop -.9; B hop -.3; B hop .3; B happy; A look L; A wave|To do what somebody did before you
-1 Get cold feet|snow|terry@0 🦶*.6@-.5 🦶*.6@.5 🧊*.7@0,0,.6|A happy; A look D; A shiver; 1 shake & 2 shake; A gasp; A run -1.5; A off L|To get nervous and pull out
+1 Get cold feet|snow|terry@0 🦶*.6@-.5 🦶*.6@.5 🧊*.9@1.2|A happy; A look D; A shiver; 1 shake & 2 shake; A gasp; A run -1.5; A off L|To get nervous and pull out
 2 Stand on your own two feet|green|clem@-.6 rosie@.4|A tip 25; B hug A; B off R; A shake; A tip -20; A stand; A tall; A cheer|To look after yourself
 2 Land on your feet|street|navy@0,3 house*.8@-1.5|A drop 0; A spin 1; A happy; A cheer|To end up lucky after a bad time
-1 Put your best foot forward|castle|earl@0|A think; A foot; A look D; A smug; A down; A foot; A walk 1.2; A happy|To try your very hardest
+3 Put your best foot forward|castle|earl@0|A think; A foot; A look D; A smug; A down; A foot; A walk 1.2; A happy|To try your very hardest
 1 Have two left feet|disco|umber@-.5 rosie@1.1 🦶*.6@-.7,0,.7 🦶*.6@-.2,0,.7|B dance~; A dance; A trip; A gasp; A dance; A fall; A cry|To be a terrible dancer
 2 Dead on your feet|street|terry@-.2|A walk 1.0; A blink; A walk -.6; A sleep; A tip 20; A wow; A stand; A sleep; A fall|Absolutely exhausted
 2 Itchy feet|room|goldie@-.6 🦶*.6@-.9,0,.6 🦶*.6@-.4,0,.6 🌍*.9@1.1 !✈️*.9@1.1,1.4|1 shake & 2 shake; A stamp; A look R; A dream ✈️; 4 pop; 4 fly -1,3; A dance; A off R|Wanting to travel
@@ -264,7 +264,7 @@ export const ACTS=`
 2 Take your hat off to somebody|street|earl@-1.0 goldie@1.1 !tophat@4|A wear 1; B cheer; A gasp; A take 1; A bow; B happy; A clap|To admire somebody
 3 Wear many hats|orange|clem@0 !🎩*.9 !👒*1.0 !🎓*1.0 !👑*.9|A wear 1; A happy; 1 off U & A wear 2; A spin 1; 2 off U & A wear 3; A think; 3 off U & A wear 4; A smug|To do lots of different jobs
 3 If the cap fits|red|terry@-.6 🧢*.9@.7 !🧢*.3@4|A look R; A think; A take 1; A wear 1; A nod; A shrug; A laugh|If it's true of you, admit it
-1 Laugh your head off|yellow|cherry@-.8 rosie@1.1|B dance~; A laugh; A back; A laugh; A spin 1; A fall; A shake; A laugh|To find something hilarious
+2 Laugh your head off|yellow|cherry@-.8 rosie@1.1|B dance~; A laugh; A back; A laugh; A spin 1; A fall; A shake; A laugh|To find something hilarious
 2 Keep a straight face|purple|earl@-.8 clem@1.0|B dance~; A calm; A shake; A calm; B spin 2; A shake; A laugh; A fall; A laugh|To manage not to laugh
 1 Face the music|stage|jett@-.8 🎺*1.2@1.1,.6 🎻*1.0@.5,.2|A back; A tremble; A think; A walk -.2; A face 1; 1 shake & 2 shake; A back; A cry|To accept that you're in trouble
 3 Lose face|palace|earl@-.3 rosie@1.4|A smug; A bow; A trip; A fall; B laugh; A stand; A cover; A cry; A off L|To be embarrassed in front of people
@@ -272,7 +272,7 @@ export const ACTS=`
 2 Fight tooth and nail|red|cherry@-1.0 navy@1.0 🦷*.5@-.2,.3 nail*.6@.3|A punch; B punch L; 1 shake & 2 shake; A punch; B gasp; A kick; B fall; A cheer|To fight as hard as you can
 2 By the skin of your teeth|castle|lemmy@-1.4 🚪*1.8@.9 🐺*1.0@-2.4|A run .3; 2 hop -.8; A run .9; 2 hop .1; A hide; A vanish; 1 shake; 2 shake|Only just
 1 Have a sweet tooth|shop|clem@-1.0 🍭*1.1@.2 🍬*.8@.9 🍩*.8@1.5|A gasp; A walk -.4; A eat 1; A eat 2; A eat 3; A shake; A happy|To love sugary things
-1 Chin up|field|ivory@-.8 rosie@1.0|A sad; A cry; B point L; B shove; A nose; A happy; B clap|Cheer up
+2 Chin up|field|ivory@-.8 rosie@1.0|A sad; A cry; B point L; B shove; A nose; A happy; B clap|Cheer up
 2 Tongue-tied|stage|vi@0 👅*.7@.1,1.0,.8 rosie*.8@-1.6|A wave; A shake; 1 wide .5; A gasp; 1 spin 2; A shake; B laugh; A cry|Too shy to speak
 2 Bite your tongue|room|terry@-.8 earl@1.0+👒*1.0 👅*.6@-.8,1.0,.8|B dance~; A gasp; A shake; 1 shrink .4; A cover; A shake; B say ❓; A no|To stop yourself saying something
 2 Get something off your chest|room|coco@-.6 rosie@1.2 🧰*1.1@-.5,.4,.7|A shake; A tip -15; A cry; A shove; 1 fling .5,0; A gasp; A happy; B clap|To say something that's been worrying you
@@ -302,7 +302,7 @@ export const ACTS=`
 3 Drink somebody under the table|room|coco@-1.0 navy@1.1 table*.9@0 🥛*.5@-.2,.75 🥛*.5@.2,.75|A eat; B eat; A laugh; B shake; B blink; B fall; A smug|To be able to drink more than them
 2 Drown your sorrows|room|terry@-.6 table*.8@.8 🥤*.7@.8,.7 jose@-1.7|A cry; A take 2; A eat; A wail; B bark; A eat; A hug B|To try to forget that you're sad
 1 Have a skeleton in the cupboard|room|earl@-1.0 door:brown*.8@.8 !💀*.9@.8,.7,.3|A smug; 1 shake; A gasp; A shove; 2 pop; 2 bob; A cover; A shake|To have an embarrassing secret
-1 As dead as a doornail|room|jett@-1.0 door:red*.85@.8 nail*.6@.5,1.2,.2|A punch; A punch; 1 shake; 2 fall; A look D; A shrug; A sad|Completely dead, or completely broken
+2 As dead as a doornail|room|jett@-1.0 door:red*.85@.8 nail*.6@.5,1.2,.2|A punch; A punch; 1 shake; 2 fall; A look D; A shrug; A sad|Completely dead, or completely broken
 2 Show somebody the door|room|rosie@-.4 terry@-1.5 door:blue*.85@1.1|A stamp; A point R; B beg; B walk .6; A shove; B off R; A nod|To make somebody leave
 2 When one door closes, another opens|room|clem@0 door:red*.8@-1.2 door:green*.8@1.2 !☀️*.7@1.2,.8,-.3|A walk -.6; 1 shake; A punch L; A cry; 2 shake; 3 show; A gasp; A run .8; A cheer|Lose one chance and you'll get another
 2 Get your foot in the door|street|navy@-.8 door:yellow*.9@.9|A think; 1 shake; A walk .0; A foot; 1 shake; A gasp; A shove; A happy|To get a first small chance
@@ -312,7 +312,7 @@ export const ACTS=`
 3 A babe in the wood|forest|👶*.8@0 pine*1.0@-1.1 pine*1.1@1.2 🐺*.8@-2.6|1 bob; 4 go -1.0; 1 shake; 4 jump; 1 jump; 4 off L|Somebody innocent who's easily fooled
 3 Bark up a storm|field|jose@0 !⛈️*1.4@0,2.0 clem@-1.4|A bark; A bark; 1 pop; rain; B gasp; A bark; B wail|To make a terrific noise
 3 Touch a raw nerve|pink|jett@-1.0 rosie@.8 !💢*.7@1.2,2.2|A reach; A walk .1; 1 show; B stamp; B punch; A fling -1.5,0; B wail|To upset somebody by mentioning something
-1 The last straw|farm|terry@-.8 straw*.8@.7,.6 rosie*.8@1.6|A calm; B wave; 1 fly 0,1.8; 1 shake; A shake; A stamp; A jump; A off L|The final thing that makes you lose your temper
+2 The last straw|farm|terry@-.8 straw*.8@.7,.6 rosie*.8@1.6|A calm; B wave; 1 fly 0,1.8; 1 shake; A shake; A stamp; A jump; A off L|The final thing that makes you lose your temper
 2 Clutch at straws|farm|clem@-.2,1.8 straw*.7@-1.0,2.4 straw*.7@.9,2.0 straw*.7@.2,3.0|A shake; A up; 1 off L; A gasp; 2 off R; A drop 0; A fall; A cry|To try anything when you're desperate
 2 Draw the short straw|room|lemmy@0 rosie@-1.4 navy@1.4 straw*.9@-1.1,1.0,.6 straw*.3@.3,1.0,.6 straw*.9@1.1,1.0,.6|A take 2; B take 1; C take 3; B cheer & C cheer; A gasp; A wail|To be the one picked for a nasty job
 3 Separate the wheat from the chaff|farm|umber@0 🌾*1.0@-.9 🍂*.9@-.5,0,.6 |A think; 2 shake; 2 fling 1.5,0; A nod; A hug #1; A happy|To pick out the good from the bad
@@ -372,7 +372,7 @@ export const ACTS=`
 3 A diamond in the rough|cave|jett@-.9 🪨*1.3@.7 !💎*1.0@.7,.1|A look R; A shrug; A kick; 1 shake; 1 burst grey,stone; 2 pop; sparks .7 1; A gasp; A hug #2|Better than it looks at first
 1 Leave no stone unturned|field|umber@-1.5 🪨*.6@-.8 🪨*.6@.1 🪨*.6@1.0|A walk -1.2; A kick; 1 upside; A walk -.3; A kick; 2 upside; A walk .6; A kick; 3 upside; A sad|To search absolutely everywhere
 1 A rolling stone gathers no moss|hills|aqua@1.4 🪨*.9@-1.8 !🌿*.6@.0|A wave; 1 roll .6; A leap 1.4 1.2; 1 roll 3.4; A look R; A shrug|Someone who keeps moving never settles down
-1 Set in stone|cave|lime@-1.0 🪨*1.8@.7 ✏️*.8@-.4,.6|A take 2; A bash; 1 shake; A gasp; A punch; A punch; A shake; A cry|Impossible to change
+2 Set in stone|cave|lime@-1.0 🪨*1.8@.7 ✏️*.8@-.4,.6|A take 2; A bash; 1 shake; A gasp; A punch; A punch; A shake; A cry|Impossible to change
 1 Between a rock and a hard place|cave|clem*.9@0 boulder*.8@-2.2 wall:grey*1.8@1.2|A happy; 1 roll -1.2; A gasp; A walk .3; 1 roll -.7; A up; A wail|With two bad choices
 2 Rock bottom|cave|terry@0,3.2 boulder*.5@.9|A shake; A drop 0; A fall; A cry; A crawl -.3; A wail|The lowest you can get
 3 Cut somebody some slack|green|navy@1.1 lemmy@-.4 rope*1.0@.4,1.0,.5 ✂️*.7@1.5|A pull; B gasp; B beg; A think; 2 fly .4,1.0; 1 hide; B cheer; A shrug|To be less strict with somebody
@@ -412,9 +412,9 @@ export const ACTS=`
 1 An apple a day keeps the doctor away|garden|lemmy@-1.1 🍎*.8@-.4,.5 🧑‍⚕️*1.3@1.1|2 hop .5; A gasp; A eat 1; 2 shake; 2 hop 1.4; A laugh; 2 off R; A cheer|Eat your fruit and you'll stay well
 1 Born with a silver spoon in your mouth|palace|earl*.9@-1.4 👶*1.3@.5 !🥄*.7@.8,.5,.7|A clap; 1 bob; 2 pop; sparks .8 1 silver; A gasp; 1 jump; A bow; A shrug|Born into a very rich family
 2 Break the mould|teal|ivory*.8@-1.5 ivory*.8@-.8 ivory*.8@-.1 cherry@1.1|ABC jump; ABC jump; D no; D spin 2; ABC gasp; D dance; ABC dance|To do things in a completely new way
-1 Like a bat out of hell|fire|🦇*1.0@-1.4,.6 clem@1.0|1 shake; 1 fly 0,2.6 :.3; 1 fly 1.2,3 :.3; A gasp; 1 fly -1,2.4 :.3; 1 off U; A spin 1; A shake|Incredibly fast
+2 Like a bat out of hell|fire|🦇*1.0@-1.4,.6 clem@1.0|1 shake; 1 fly 0,2.6 :.3; 1 fly 1.2,3 :.3; A gasp; 1 fly -1,2.4 :.3; 1 off U; A spin 1; A shake|Incredibly fast
 3 At the end of your rope|mountains|clem@-.6,.4 cord@-.35,1.7,.5 ledge*1.0@1.2|A up; A sink .3; A gasp; 1 shake; A shake; A wail; 1 off U; A drop 0; A fall|With no patience or strength left
-1 Pour cold water on it|kitchen|jett@-1.0 rosie@.9 !💡*.7@.9,2.6 🪣*1.0@-.4|B cheer; 2 pop; A take 1; A think; 1 fling .6,2.2; splash .9; 1 hide & 2 hide; B gasp; B cry; A smug|To spoil somebody's bright idea
+2 Pour cold water on it|kitchen|jett@-1.0 rosie@.9 !💡*.7@.9,2.6 🪣*1.0@-.4|B cheer; 2 pop; A take 1; A think; 1 fling .6,2.2; splash .9; 1 hide & 2 hide; B gasp; B cry; A smug|To spoil somebody's bright idea
 3 Sign on the dotted line|office|lemmy@-1.0 jett@1.6 📝*1.4@.4|B point L; A think; A walk -.5; A hit; 1 shake; B clap; A gasp; B laugh; A cry|To agree to something officially
 3 A ghost of a chance|graveyard|lemmy@-1.0 👻*1.4@.7,.3 🎲*.7@-.3|1 bob; A tremble; A beg; 2 hop .1; A gasp; 1 shake; A no; A wail|Hardly any chance at all
 3 Pass the buck|green|clem@-1.3 rosie@0 navy@1.3 🦌*.8@-1.0,.4|A gasp; 1 hop .3,.4; B gasp; 1 hop 1.6,.4; C gasp; 1 hop -1.0,.4 1.2; A wail|To make somebody else take the blame
@@ -432,7 +432,7 @@ export const ACTS=`
 3 Humble pie|kitchen|earl@-.8 🥧*1.2@.7 rosie*.9@1.7|A smug; A trip; B laugh; A gasp; A bow; A eat 1; A cry; B clap|To have to admit you were wrong
 1 Egg on your face|street|navy@-.8 clem*.8@1.4 🍳*.6@1.0,.6|A smug; A nose; B throw 1 -.8,1.3; A gasp; A shake; B laugh; A cry|To look silly
 2 Make an omelette without breaking eggs|kitchen|coco@-1.0 egg*.6@.0 egg*.6@.5 🍳*1.0@1.2|A happy; A hit; 1 shake; A no; A hit; 1 burst white,yellow; 2 burst white,yellow; A shrug; A cheer|You can't get something good without a bit of damage
-1 Walk on water|sea|ivory@-1.5,.3|A walk -.6; A gasp; A look D; A walk .3; A smug; A dance; A walk 1.3; A cheer|To do something that seems impossible
+1 Walk on water|sea|ivory@-1.5,.02|A walk -.6; A gasp; A look D; A walk .3; A smug; A dance; A walk 1.3; A cheer|To do something that seems impossible
 2 Blow bubbles|garden|tickled@-.8 !🫧*.9@.3,1.0 !🫧*.7@.9,1.8|A eat; 1 pop; 1 fly .8,2.4; A clap; 2 pop; 2 fly -.2,2.9; A jump; 1 burst white,sky; A cry|Making little balls of soap and air
 2 Burst somebody's bubble|garden|lemmy*.7@0,.4 🫧*2.2@0,0,.6 jett@1.7 needle*.7@1.3,.4|A happy; 1 bob; A sing; B take 2 L; B walk .9; B hit L; 1 burst white,sky; A gasp; A wail|To spoil somebody's happy dream
 3 Throw your hat in the ring|red|cherry@-1.0 🎩*.8@-.5,.6 ring:white*1.6@.9 navy*.7@1.8|A take 1; A think; A throw 1 .9,.4; 2 shake; A cheer; B gasp; A tall|To say you'll join the contest
@@ -449,7 +449,7 @@ export const ACTS=`
 3 Below the belt|red|terry@-.7 jett@.6 🥊*.6@1.6|A cross; B smug; B kick; A gasp; A small; A cry; B laugh; A no|Unfair and unkind
 3 On the ropes|red|lime@.9 cherry@-.5 rope*3.0@0,1.0,-.5 rope*3.0@0,.5,-.5|B punch; A shake; B punch; A tip 15; B punch; A tremble; B cheer; A cry|Very close to losing
 3 Roll with the punches|red|clem@.5 navy@-.8|B punch; A roll 1.2; A stand; A laugh; B punch; A roll .4; A stand; A shrug; A happy|To cope with whatever happens
-1 Take the plunge|sea|coco@.0,2.0 ledge:brown*1.3@.0,0,-.3|A look D; A tremble; A no; A beg; A leap 1.2,.0 .9; A sink 1.5; splash 1.2; A rise 1.7; A cheer|To finally decide to do it
+2 Take the plunge|sea|coco@.0,2.0 ledge:brown*1.3@.0,0,-.3|A look D; A tremble; A no; A beg; A leap 1.2,.0 .9; A sink 1.5; splash 1.2; A rise 1.7; A cheer|To finally decide to do it
 2 Throw somebody in at the deep end|sea|navy@-1.2,.3 lemmy*.8@-.2,.3 🥽*.5@.9,.2|A smug; A shove; B fling 1.0,-.8 1.6; splash 1.0; A laugh; B rise .5; B wail; B sink .6|To make somebody start with the hardest part
 3 In the swim of things|sea|goldie@-.6,-.5 🐟*.7@.8,.1|A out; A go .6,-.5; 1 jump; A happy; A go -.6,-.5; A sing; A cheer|Joining in with everything
 2 Jump the gun|field|terry@-1.4 rosie*.9@-1.4,0,-.6 🏁*.9@1.6 !📣*.7@-.4,1.5|A run -.4; 2 show; A gasp; B look R; A run -1.4; A cover; B stamp|To start too soon
@@ -482,7 +482,7 @@ export const ACTS=`
 2 Drive somebody round the bend|street|umber*.7@-.4,.42 car:blue@-.3 jett@1.6|A with 1; B wave; 1 go .5; 1 spin 1; A gasp; 1 go -.8; 1 spin 1; A shake; A wail; B laugh|To annoy somebody until they can't bear it
 1 Back-seat driver|street|earl*.7@-.7,.42 lemmy*.7@.0,.42 car:green*1.1@-.3|A with 1 & B with 1; 1 go .6; A point R; B gasp; A bash; 1 go -.6; A point L; B wail; 1 shake|Somebody who keeps telling the driver what to do
 3 In the driving seat|street|cherry*.8@-.2,.42 car:yellow*1.1@0|A with 1; A smug; 1 go 1.0; A cheer; 1 go -.9; A out; 1 go 0; A salute|In charge
-1 Fifth wheel|street|rosie@-.2 jett@.5 lemmy*.8@-1.6 wheel*.6@1.6|A hug B; C wave; A kiss B; C sad; 1 roll -1.2; C look R; C hug #1; C cry|The extra person nobody needs
+2 Fifth wheel|street|rosie@-.2 jett@.5 lemmy*.8@-1.6 wheel*.6@1.6|A hug B; C wave; A kiss B; C sad; 1 roll -1.2; C look R; C hug #1; C cry|The extra person nobody needs
 1 Reinvent the wheel|cave|coco@-1.0 🪨*1.0@.5 !wheel*.9@.5 earl*.8@1.7|A think; A bash; A bash; 1 burst grey,stone; 2 pop; A cheer; B no; B point L; A cry|To waste time making what already exists
 3 Put a spoke in somebody's wheel|street|jett@-1.2 wheel*1.2@-2.4 stick*1.0@-.8 clem*.8@1.5|1 roll .0; B happy; A take 2; A hit; 1 shake; 1 fall; B gasp; A laugh|To spoil somebody's plan
 1 Hit the road|desert|amber@-.8 🛣️*1.4@.8 🔨*.7@-.4|A happy; A take 2; A bash; 1 shake; A shrug; A wave; A off R|To set off on a journey
@@ -490,14 +490,14 @@ export const ACTS=`
 3 Middle of the road|street|ivory@0 line*2@0,0,-.2 🚗*.9@-2.6 🚗~*.9@2.6|A calm; 1 go -1.2; 2 go 1.2; 1 shake & 2 shake; A shrug; A no; 1 off L & 2 off R|Not extreme, and a bit ordinary
 3 Take the high road|mountains|lime@-1.4 ledge*.8@.0,0,-.3 ledge*1.4@1.2,0,-.4 navy*.8@-.7|B stamp; B kick; A nose; A hop 0,1.2; A hop 1.2,2.1; A smug; A wave; B cry|To behave well when others don't
 2 At a crossroads|field|clem@-.2 sign*1.2@.9 sign*1.0@-1.2|A look L; A look R; A think; A run .5; A run -.8; A run 0; A shake; A cry|Having to make an important choice
-1 Go the extra mile|field|goldie@-1.5 🏁*.8@.2 !💯*.9@1.4,.8|A run .1; A cheer; A think; A shake; A run 1.3; 2 pop; A cheer; A faint|To do more than anybody asked
-1 A walk in the park|garden|earl@-1.6 jose@-1.0 tree*.7@.4|A walk -.8 & B go -.3; A happy; A walk .4 & B go 1.0; B bark; A sing; A happy|Very easy
-1 Bite the dust|desert|jett@-.8 cherry@1.0|A hips; B hips; A punch; B punch L; A shake; A spin 1; A fall; dust -.4; B smug; dust 0|To fall down, or to be beaten
+2 Go the extra mile|field|goldie@-1.5 🏁*.8@.2 !💯*.9@1.4,.8|A run .1; A cheer; A think; A shake; A run 1.3; 2 pop; A cheer; A faint|To do more than anybody asked
+2 A walk in the park|garden|earl@-1.6 jose@-1.0 tree*.7@.4|A walk -.8 & B go -.3; A happy; A walk .4 & B go 1.0; B bark; A sing; A happy|Very easy
+2 Bite the dust|desert|jett@-.8 cherry@1.0|A hips; B hips; A punch; B punch L; A shake; A spin 1; A fall; dust -.4; B smug; dust 0|To fall down, or to be beaten
 3 When the dust settles|desert|rosie@-.7 navy@.7 !💨*1.4@0,.3,.7|A punch & B punch L; 1 pop; 1 shake; dust 0; dust 1; 1 hide; A cry & B cry; A hug B|When everything calms down again
 2 Dig yourself into a hole|field|terry@0 heap:mud*.6@-1.1 hole*1.0@0,0,.5 ⛏️*.8@.8,.2|A take 3; A bash; A sink .5; dust 0; A bash; A sink .6; A gasp; A look U; A wail|To make your own trouble worse
 2 Fall into a trap|jungle|lemmy@-1.4 trap*1.0@.5 🧀*.5@.4,.1,.5|A gasp; A happy; A walk .1; A reach; 1 shake; quake; A wail; A jump; A wail|To be tricked
 1 Fight like cat and dog|street|🐈*1.0@-1.0 jose@.9 !💥*1.0@0,.2,.7|1 shake; A bark; 1 hop -.4; A hop .3; 2 pop; 2 shake; 1 fling -1.4,0; A hop 1.3; A bark|To argue all the time
-1 Actions speak louder than words|stage|earl@-1.0 cherry@.8 💬*.7@-1.5,2.0|A say 🗣️; A say 🗣️; B no; B jump; B spin 2; B kick; quake; A gasp; A clap|What you do matters more than what you say
+2 Actions speak louder than words|stage|earl@-1.0 cherry@.8 💬*.7@-1.5,2.0|A say 🗣️; A say 🗣️; B no; B jump; B spin 2; B kick; quake; A gasp; A clap|What you do matters more than what you say
 3 Eat your words|kitchen|terry@-.7 💬*1.1@.6,.4 rosie*.8@1.6|A smug; B point L; A gasp; A reach; A eat 1; A shake; A cry; B laugh|To admit that what you said was wrong
 2 Lost for words|stage|umber@0 rosie*.8@1.6 !💭*1.0@.9,2.0|A wave; A think; 1 show; 1 shake; A gasp; A look L; A look R; A cover; B cry|Not knowing what to say
 2 A man of few words|purple|ivory@-.6 clem@.9|B say 🗣️; A calm; B say 🗣️; A calm; B beg; A nod; B gasp; A shrug|Somebody who doesn't talk much
@@ -523,7 +523,7 @@ export const ACTS=`
 1 See red|red|navy@-.8 jett@1.0|B laugh; B point L; A gasp; A shake; A dye red; A stamp; A stamp; B off R; A shake|To become very angry
 2 Out of the blue|sky|earl@-.6 !lemmy*.8@.8|A happy; A wave; B drop 0; A gasp; B wave; A tremble; B jump|Without any warning
 3 Once bitten, twice shy|garden|clem@-.9 🐕*1.0@.8|A wave; A walk -.0; 1 hop .4; 1 shake; A gasp; A run -1.4; 1 jump; A no; A cover|A bad experience makes you careful
-1 Practice makes perfect|stage|vi@-.4 !🎹*1.3@.9|1 show; A bash; A cry; A bash; A stamp; A bash; A think; A sing; confetti; A cheer|You get good by doing it again and again
+2 Practice makes perfect|stage|vi@-.4 !🎹*1.3@.9|1 show; A bash; A cry; A bash; A stamp; A bash; A think; A sing; confetti; A cheer|You get good by doing it again and again
 2 Two wrongs don't make a right|red|lemmy@-.8 cherry@.8 !❌*.7@-.8,2.6 !❌*.7@.8,2.6|A punch; 1 pop; B punch L; 2 pop; A cry & B cry; A no & B no|Hurting somebody back won't fix it
 3 Laugh all the way to the bank|street|goldie*.9@-1.5 💰*.7@-1.0,.4 🏦*1.4@1.1|A take 1; A laugh; A walk -.7; A laugh; A walk .1; A laugh; 2 jump; A dance|To make lots of money easily
 2 Best of both worlds|space|rosie@0 🌍*1.1@-1.2,.4 🪐*1.1@1.2,.4|A look L; A happy; A look R; A happy; 1 bob & 2 bob; A out; A cheer|All the good things at the same time

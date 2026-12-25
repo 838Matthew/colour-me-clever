@@ -9,6 +9,6 @@
 @keyframes sung{35%{transform:translateY(-22%) rotate(var(--r)) scale(1.08,1.12)}70%{transform:translateY(3%) scale(1.06,.92)}}
 .carol{position:fixed;left:0;right:0;z-index:39;text-align:center;pointer-events:none;rotate:-5deg}
 .carol.off i{transform:translateY(-30%) scale(0);transition:transform .26s cubic-bezier(.5,0,.9,.4);transition-delay:calc(var(--n)*16ms)}
-.hush{position:fixed;inset:0;z-index:38;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,rgb(30 8 70/.50),rgb(14 2 40/.74));animation:hush .5s both}.hush.off{opacity:0;transition:opacity .4s}
+.hush{position:fixed;inset:0 0 calc(var(--fill,0px)*-1);z-index:38;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,rgb(30 8 70/.50),rgb(14 2 40/.74));animation:hush .5s both}.hush.off{opacity:0;transition:opacity .4s}
 @keyframes hush{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.sung i{transform:none}}

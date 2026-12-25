@@ -1,3 +1,6 @@
+import { store } from './store.js';
+import { ease, makeEase } from './ease.js';
+import { countdown, clockFace } from './timer.js';
 import { Stage } from './stage.js';
 import { CAST, castById } from './cast.js';
 import { BANK } from './bank.js';
@@ -10,6 +13,7 @@ import { Five, DUE, score, inWords, pack, un64 } from './five.js';
 import { makeTeams } from './teams.js';
 import { makePhones, live, split } from './phones.js';
 import { makeParty, TABLE } from './party.js';
+import { Know } from './know.js';
 import { makeFacing } from './facing.js';
 import { Family } from './family.js';
 import { card, winner } from './card.js';
@@ -22,7 +26,6 @@ const alive=p=>{ const e=epoch; return new Promise((ok,no)=>p.then(v=>{ e===epoc
 const wait=ms=>alive(new Promise(r=>setTimeout(r,ms))), pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const store={ get(k,d){ try{ const v=JSON.parse(localStorage.getItem('cmc.'+k)); return v??d; }catch{ return d; } }, set(k,v){ try{ localStorage.setItem('cmc.'+k,JSON.stringify(v)); }catch{} }, del(k){ try{ localStorage.removeItem('cmc.'+k); }catch{} } };
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const COAT=['Primer','Undercoat','Gloss']; // easy, medium, hard
@@ -32,10 +35,10 @@ const ui=$('#ui'), sheetEl=$('#sheet'), stage=new Stage($('#stage'));
 window.stage=stage; const five=new Five(store), yule=makeYule(store);
 
 /* ------------------------------------------------------------------ colour */
-function wash(id,o){ const c=id.c?id:castById[id], s=document.documentElement.style, light=c.on!=='#FFFFFF';
-  s.setProperty('--c',c.c); s.setProperty('--deep',c.deep); s.setProperty('--on',c.on); s.setProperty('--off',light?mix(c.c,'#ffffff',.55):c.deep);
+function wash(id,o){ const c=id.c?id:castById[id], s=document.documentElement.style, light=c.on!=='#FFFFFF', bold=ease.big&&!light, C=bold?mix(c.c,'#0B0420',.38):c.c; // with bigger, bolder words the paint behind them goes a shade darker
+  s.setProperty('--c',C); s.setProperty('--deep',c.deep); s.setProperty('--on',c.on); s.setProperty('--off',light?mix(c.c,'#ffffff',.55):c.deep);
   const n=parseInt(c.deep.slice(1),16); s.setProperty('--shade',`${n>>16&255} ${n>>8&255} ${n&255}`); s.setProperty('--gl',id==='ivory'||id==='silver'?'255 255 255':'255 255 255');
-  const m=$('meta[name=theme-color]'); m&&(m.content=c.c); Sound.voice(Math.max(0,CAST.indexOf(c))+(c.key||0)); if(!o?.now&&stage.floodC!==c.c&&!o?.quiet) Sound.play('pour'); return stage.flood(c.c,c.deep,o); }
+  const m=$('meta[name=theme-color]'); m&&(m.content=C); Sound.voice(Math.max(0,CAST.indexOf(c))+(c.key||0)); if(!o?.now&&stage.floodC!==C&&!o?.quiet) Sound.play('pour'); return stage.flood(C,c.deep,o); }
 function mix(a,b,t){ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), A=p(a),B=p(b); return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
 
 /* ------------------------------------------------------------------ touch: every press is felt, held a beat, then acted on */
@@ -74,7 +77,9 @@ addEventListener('popstate',()=>{ const el=screenEl; if(!el||el.matches('.home')
 const setSpot=s=>{ spotOpt=s; refit(); };
 function refit(now=false){ const el=screenEl&&$('.spot',screenEl); if(!el) return; const r=el.getBoundingClientRect(), o=spotOpt; if(o.arrange){ if(innerWidth) o.arrange(r,now); return; } const tall=o.tall||2.2, wide=o.wide||1.9; if(r.height<30) return;
   stage.frame({u:Math.min((r.height-(o.pad??14))/tall,(r.width+(o.bleed??30))/wide,o.max||260),foot:r.bottom-(o.lift??10),cx:r.left+r.width/2-(innerWidth<560&&$('.chip.hear',el)?r.width*.11:0),x:o.x||0,now}); if(o.fir) stage.tree({top:r.top<60?18:Math.max(r.top+16,innerHeight>innerWidth?innerHeight*.248:0),z:-2.3,x:o.x||0,...o.fir}); }
-addEventListener('resize',()=>{ stage.resize(); refit(); });
+// opened from its icon, an iPad or iPhone can count the strip under the clock twice and stop the page that much short of the bottom. Paint down to the real edge
+function toTheEdge(){ const k=ease.scale, S=window.screen, is=v=>Math.abs(innerWidth*k-v)<3, full=is(S.width)?S.height/k:is(S.height)?S.width/k:0, gap=navigator.standalone&&navigator.maxTouchPoints>1&&full?Math.round(full-innerHeight):0; stage.big=k; stage.fill=gap>1&&gap<=70/k?gap:0; document.documentElement.style.setProperty('--fill',stage.fill+'px'); }
+toTheEdge(); addEventListener('resize',()=>{ toTheEdge(); stage.resize(); refit(); });
 if('ResizeObserver' in window) new ResizeObserver(()=>refit()).observe(ui);
 
 const tk='<svg class="tk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 13l5 5L19.5 6.5"/></svg>'; // whatever is chosen wears a tick
@@ -90,8 +95,10 @@ const pauseBtn=`<button class="round glass press" data-pause aria-label="Pause">
 let leaveGame=null;
 function sheet(html,setup){ return new Promise(done=>{ sheetEl.innerHTML=`<div class="glass">${html}</div>`; sheetEl.hidden=false; $$('.press',sheetEl).forEach(b=>b.insertAdjacentHTML('afterbegin','<span class="lit"></span>')); const close=v=>{ sheetEl.hidden=true; sheetEl.innerHTML=''; done(v); }; sheetEl.onclick=e=>{ if(e.target===sheetEl) close(null); }; setup(sheetEl,close); }); }
 document.addEventListener('click',e=>{ if(e.target.closest('[data-pause]')) setTimeout(pause,95); });
-async function pause(){ const v=await sheet(`<h2>Paused</h2><button class="go press" data-v="on"><span>Carry on</span></button><button class="alt glass press" data-v="snd"><span>${Sound.on?'Turn sound off':'Turn sound on'}</span></button>${Voice.can?`<button class="alt glass press" data-v="voice"><span>${Voice.on?'Stop reading questions out':'Read questions out'}</span></button>`:''}${store.get('flags',[]).length?`<button class="alt glass press" data-v="flags"><span>Copy the questions you doubted</span></button>`:''}<button class="alt glass press" data-v="quit"><span>Leave this game</span></button>`,(el,close)=>$$('[data-v]',el).forEach(b=>onTap(b,()=>close(b.dataset.v))));
-  if(v==='snd'){ Sound.set(!Sound.on); store.set('sound',Sound.on); } if(v==='voice'){ Voice.set(!Voice.on); const el=screenEl; if(el&&$('.hear',el)){ $('.hear',el).remove(); Voice.meet(el,!!spotOpt.arrange); } } if(v==='flags'){ const F=store.get('flags',[]); await copy('Please check these again\n'+BANK.filter(q=>F.includes(q.id)).map(q=>`${q.id}: ${q.q} (${q.o[0]})`).join('\n')); } if(v==='quit'&&leaveGame) leaveGame(); }
+// the 3, 2, 1 and the clock on every question, unless somebody would rather take their time
+const clocks=()=>store.get('clocks',true);
+async function pause(){ const v=await sheet(`<h2>Paused</h2><button class="go press" data-v="on"><span>Carry on</span></button><button class="alt glass press" data-v="snd"><span>${Sound.on?'Turn sound off':'Turn sound on'}</span></button><button class="alt glass press" data-v="clocks"><span>${clocks()?'Play without the clock':'Play against the clock'}</span></button>${Voice.can?`<button class="alt glass press" data-v="voice"><span>${Voice.on?'Stop reading questions out':'Read questions out'}</span></button>`:''}${store.get('flags',[]).length?`<button class="alt glass press" data-v="flags"><span>Copy the questions you doubted</span></button>`:''}${Know.people.length?'<button class="alt glass press" data-v="know"><span>What we’re good at</span></button>':''}<button class="alt glass press" data-v="quit"><span>Leave this game</span></button>`,(el,close)=>$$('[data-v]',el).forEach(b=>onTap(b,()=>close(b.dataset.v))));
+  if(v==='snd'){ Sound.set(!Sound.on); store.set('sound',Sound.on); } if(v==='clocks'){ store.set('clocks',!clocks()); if(!clocks()) $('.timer',screenEl)?.remove(); } if(v==='voice'){ Voice.set(!Voice.on); const el=screenEl; if(el&&$('.hear',el)){ $('.hear',el).remove(); Voice.meet(el,!!spotOpt.arrange); } } if(v==='flags'){ const F=store.get('flags',[]); await copy('Please check these again\n'+BANK.filter(q=>F.includes(q.id)).map(q=>`${q.id}: ${q.q} (${q.o[0]})`).join('\n')); } if(v==='know') await knowSheet(); if(v==='quit'&&leaveGame) leaveGame(); }
 async function copy(t){ try{ await navigator.clipboard.writeText(t); return true; }catch{} const a=document.createElement('textarea'); a.value=t; a.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text'; document.body.append(a); a.focus(); a.select(); a.setSelectionRange(0,t.length); let ok=false; try{ ok=document.execCommand('copy'); }catch{} a.remove(); return ok; }
 
 /* ---- putting it on the home screen: only on the public address, and only until it's there */
@@ -156,6 +163,9 @@ async function addOne(players,title,live=null,start=null){ for(;;){ const c=awai
 // who has won what on this phone. Teams don't count, and nor does a game that everybody won
 const wins={ all:()=>Object.values(store.get('wins',{})).filter(w=>w&&w.k>0).sort((a,b)=>b.k-a.k||b.at-a.at), of:n=>store.get('wins',{})[n.trim().toLowerCase()]?.k||0,
   add(W,P){ if(P.length<2||W.length===P.length||P.some(p=>p.tone)) return; const all=store.get('wins',{}); W.forEach(p=>{ const k=p.name.trim().toLowerCase(); all[k]={n:p.name,k:(all[k]?.k||0)+1,at:Date.now()}; }); store.set('wins',Object.fromEntries(Object.entries(all).sort((a,b)=>b[1].at-a[1].at).slice(0,40))); } };
+// what everybody's best at. Never who's worst: that's nobody's business but the question picker's
+async function knowSheet(){ const P=Know.people.slice(0,8), id=p=>castById[p.id]?p.id:'clem';
+  await sheet(`<h2>What we’re good at</h2><div class="goods folk">${P.map(p=>{ const b=Know.best(p.n,2); return `<div class="good glass"><span class="face" style="--fc:${castById[id(p)].c}">${img(id(p))}</span><span><b>${esc(p.n)}</b><small>${b.length?esc(list(b.map(c=>SUBJECTS[c]))):'Still finding out'}</small></span></div>`; }).join('')}</div><p class="lede">The game picks questions to suit. Copy this and paste it to whoever writes them, and there’ll be more that you’ll know.</p><button class="go press" data-copy><span>Copy it</span></button><button class="alt glass press" data-k=""><span>Close</span></button>`,(el,close)=>{ onTap($('[data-k]',el),()=>close('')); onTap($('[data-copy]',el),async()=>{ const by=Object.fromEntries(BANK.map(q=>[q.id,q.q])), names={scene:'Making a Scene',film:'Wooden Acting',acts:'So to Speak',saying:'Picture sayings',tune:'Rings a Bell',under:'Under the Paint',pun:'Pun intended',line:'Finish the line',odd:'Odd one out',tea:'A Cup of Rosie Lee'}; $('[data-copy] span:last-child',el).textContent=await copy(Know.words(SUBJECTS,k=>names[k]||k,i=>by[i]))?'Copied':'Couldn’t copy'; }); }); }
 const winsSheet=()=>sheet(`<h2>Wins so far</h2><ol class="wins">${wins.all().slice(0,8).map(w=>`<li><b>${esc(w.n)}</b><span>${w.k}</span></li>`).join('')}</ol><button class="go press" data-k=""><span>Close</span></button><button class="alt glass press" data-k="0"><span>Clear the count</span></button>`,(el,close)=>$$('[data-k]',el).forEach(b=>onTap(b,()=>close(b.dataset.k)))).then(v=>{ if(v==='0'){ store.del('wins'); $('.sofar')?.remove(); } });
 
 // everyone together: one row if there's width for it, two shelves if there isn't. Whichever makes them bigger
@@ -203,7 +213,7 @@ async function gather(mode,players=[],same=false){
         $$('[data-l]',el).forEach(b=>onTap(b,()=>{ len=+b.dataset.l; store.set(key,len); $('.seg',el).style.setProperty('--at',len===S?0:1); $$('[data-l]',el).forEach(x=>x.setAttribute('aria-pressed',x===b)); }));
         $$('[data-v]',el).forEach(b=>onTap(b,()=>done(b.dataset.v))); { const w=$('[data-subs]',el); if(w) onTap(w,async()=>{ await chooseSubjects(); $('.pie',w).outerHTML=PIE(); $('span:last-child',w).textContent=subs.label; }); }
         onTap($('.spot',el),async e=>{ const w=stage.world(e.clientX,e.clientY), p=players.filter(p=>p.actor&&w.y>p.actor.floor-.5&&w.y<p.actor.floor+2.6).sort((a,b)=>Math.abs(a.actor.x-w.x)-Math.abs(b.actor.x-w.x))[0]; if(!p||Math.abs(p.actor.x-w.x)>.8) return; Sound.play('wood'); p.actor.jump(1);
-          const out=await sheet(`<h2>${esc(p.name)}</h2>${pots?'':`<button class="alt glass press" data-k="head"><span>${p.head?'No head start, thanks':'Give them a head start'}</span></button>`}<button class="alt glass press" data-k="out"><span>Take ${esc(p.name)} out</span></button><button class="go press" data-k=""><span>Leave it as it is</span></button>`,(s,close)=>$$('[data-k]',s).forEach(b=>onTap(b,()=>close(b.dataset.k)))); if(out==='head'&&el.isConnected){ p.head=!p.head; Sound.play(p.head?'pour':'pick'); if(p.head) p.actor.happy(); done('less'); return; } if(out!=='out'||!el.isConnected) return; players.splice(players.indexOf(p),1); done('less'); });
+          const good=Know.best(p.name), out=await sheet(`<h2>${esc(p.name)}</h2>${good.length?`<p class="lede">Good at ${esc(list(good.map(c=>SUBJECTS[c])))}.</p>`:''}${pots?'':`<button class="alt glass press" data-k="head"><span>${p.head?'No head start, thanks':'Give them a head start'}</span></button>`}<button class="alt glass press" data-k="out"><span>Take ${esc(p.name)} out</span></button><button class="go press" data-k=""><span>Leave it as it is</span></button>`,(s,close)=>$$('[data-k]',s).forEach(b=>onTap(b,()=>close(b.dataset.k)))); if(out==='head'&&el.isConnected){ p.head=!p.head; Sound.play(p.head?'pour':'pick'); if(p.head) p.actor.happy(); done('less'); return; } if(out!=='out'||!el.isConnected) return; players.splice(players.indexOf(p),1); done('less'); });
       },{spot,back:true});
     if(v===BACK){ if(players.length>1) store.set('gang',players.map(p=>({id:p.id,name:p.name,head:p.head}))); return BACK; } // the games again, with everybody remembered
     if(v==='less') here=players.length>=min; if(v==='fresh'){ players.length=0; same=false; }
@@ -254,7 +264,7 @@ function fit(h,min=40){ const cs=getComputedStyle(h.parentElement), w=h.parentEl
 let wheel;
 async function subject(p,G){
   const all=c=>G.players.reduce((n,x)=>n+x.seen.filter(y=>y===c).length,0), fits=wheel&&wheel.six.every(c=>subs.on.includes(c)), six=fits?wheel.six:subs.six(all); wheel=wheel||new Wheel(stage,six); wheel.load(six);
-  const seen=G.lastCats, count=c=>p.seen.filter(x=>x===c).length, here=[...new Set(six)], order=shuffle(here.length>1?here.filter(c=>c!==seen[0]):here).sort((a,b)=>(count(a)-count(b))||(seen.indexOf(b)-seen.indexOf(a))), c=pick(order.slice(0,3)), at=pick(six.map((x,i)=>x===c?i:-1).filter(i=>i>=0));
+  const seen=G.lastCats, count=c=>p.seen.filter(x=>x===c).length, here=[...new Set(six)], order=shuffle(here.length>1?here.filter(c=>c!==seen[0]):here).sort((a,b)=>(count(a)-count(b))||(seen.indexOf(b)-seen.indexOf(a))), c=Know.lean(p,order.slice(0,p.head?4:3)), at=pick(six.map((x,i)=>x===c?i:-1).filter(i=>i>=0));
   wheel.set(castById[p.id]); p.actor.think();
   await screen('subject spinner',`<div class="top">${tallyOf(G.players,p)}${pauseBtn}</div><div class="spot"></div><div class="callout"><h1 class="big">${esc(p.name)}, give it a spin</h1></div><button class="go press" data-spin><span>Spin the wheel</span></button>`,(el,done)=>{
     const spot=$('.spot',el), go=$('[data-spin]',el), call=$('.callout',el); let off=false, down=null;
@@ -311,7 +321,7 @@ function closeUp(el){ const kids=[...$$('.ans',el),$('.q',el)], was=new Map(kids
 async function takeTurn(p,G){
   wash(p.id); await handover(p,G);
   const c=await subject(p,G); let q, r;
-  do{ q=Bag.draw(c,Bag.next(p.coats/p.goal,p.head?0:1)); r=await ask(p,q,G); } while(r.swap);
+  do{ q=Bag.draw(c,Know.flying(p)&&!Bag.beaten&&Math.random()<.4?2:Bag.next(p.coats/p.goal,Know.kind(p))); r=await ask(p,q,G); } while(r.swap); Know.mark(p,{c:q.c,l:q.l,ok:r.ok});
   let winner=null;
   if(r.ok) winner=p; else winner=await steal(p,q,r,G);
   p.missed=winner===p?0:(p.missed||0)+1; Bag.beaten=!winner;
@@ -320,7 +330,7 @@ async function takeTurn(p,G){
 }
 async function reveal(r,ok){ $('.answers',r.el).classList.remove('chosen'); const right=$$('.ans',r.el).find(b=>r.opts[+b.dataset.i].ok); $$('.ans',r.el).forEach(b=>b.classList.remove('sel')); right.classList.add('right'); if(ok){ Sound.play('right'); r.by.actor.happy(); haptic(); await wait(1250); } }
 async function steal(p,q,r,G){
-  r.b.classList.remove('sel'); r.b.classList.add('wrong','shudder'); $('.answers',r.el).classList.remove('chosen'); Sound.play('wrong'); p.actor.sad(); await wait(1250);
+  r.b.classList.remove('sel'); r.b.classList.add('wrong','shudder'); $('.answers',r.el).classList.remove('chosen'); Sound.play('wrong'); p.actor.oops(); await wait(1250);
   const others=G.players.filter(x=>x!==p&&x.coats<x.goal); if(!others.length){ await reveal(r,false); await wait(900); return null; }
   const who=await chance(r,others.length===1?{line:`Not that one. Want to steal the coat, ${esc(others[0].name)}?`,yes:'Steal it',id:others[0].id}:{line:'Not that one. Who can steal the coat?',crowd:others});
   if(!who){ await reveal(r,false); await wait(900); return null; }
@@ -341,7 +351,7 @@ async function guess(s,p,r,G){
     const lock=async()=>{ if(!sel||busy) return; busy=true; $('.answers',el).classList.add('held'); T.style.visibility='hidden'; s.actor.nervous(); stage.dim(.42); Sound.play('suspense'); await wait(1250); stage.dim(0); $('.answers',el).classList.remove('held'); done(sel); };
     live.forEach(b=>{ const n=b.cloneNode(true); b.replaceWith(n); onTap(n,()=>{ if(busy) return; if(sel===n) return lock(); sel=n; $$('.ans',el).forEach(x=>x.classList.toggle('sel',x===n)); $('.answers',el).classList.add('chosen'); T.classList.add('ready'); }); }); const L=$('[data-lock]',el), M=L.cloneNode(true); L.replaceWith(M); onTap(M,lock); if(r.eager!=null){ $$('.ans',el).find(b=>b.dataset.i===r.eager)?.click(); r.eager=null; } });
   G.stealer=null; if(r.opts[+res.dataset.i].ok){ r.by=s; return s; }
-  res.classList.remove('sel'); res.classList.add('wrong','shudder'); Sound.play('wrong'); s.actor.sad(); await wait(1100); await reveal(r,false); await wait(1100); return null;
+  res.classList.remove('sel'); res.classList.add('wrong','shudder'); Sound.play('wrong'); s.actor.oops(); await wait(1100); await reveal(r,false); await wait(1100); return null;
 }
 async function paintUp(w,p,G,{from,to,say}){ // into the tin
   stage.dressSet('paint'); screenEl.classList.add('leave'); const el=screenEl; screenEl=null; setTimeout(()=>el.remove(),190);
@@ -377,7 +387,7 @@ async function finale(G,{say='Clever from head to toe. The crown is yours.',agai
   wins.add(W,G.players); if(festive()) G.players.forEach((p,i)=>stage.hatOn(p.actor,i,false)); const T3=wins.all(), tops=n=>`Wins so far: ${T3.slice(0,n).map(w=>`${esc(w.n)}&nbsp;${w.k}`).join(', ')}`, sofar=T3.length&&T3.reduce((n,w)=>n+w.k,0)>1&&!G.players.some(p=>p.tone);
   after(400,()=>{ W.forEach(p=>p.actor.spin(3)); Sound.play('win'); }); W.forEach((p,i)=>after(1300+i*170,()=>{ stage.crownOn(p.actor); Sound.play('crown'); })); after(1650,()=>stage.burst(0,1.4,cols,80)); after(2700,()=>W.forEach(p=>p.actor.dance())); others.forEach((p,i)=>after(1500+i*120,()=>p.actor.clap(12)));
   if(!joint&&Math.random()<.6){ const j=stage.puppy(), jx=others.length===1?1.12:-.72; j.wear((w.tone||castById[w.id]).c); j.x=-4; j.z=1.2; after(1200,()=>j.goTo(3.4,1.2,2.6,()=>j.goTo(jx,1.25,2.2,()=>{ j.sit(jx>0?-.3:.3); j.please(); Sound.play('bark'); }))); }
-  return screen('win',`${joint?`<h1 class="big">${W.length===G.players.length&&W.length>2?'All of you':esc(list(W.map(p=>p.name)))}</h1>`:`<h1 class="huge" data-fit>${esc(w.name)}</h1>`}<p class="lede">${esc(say)}${note?' '+esc(note):''}</p>${sofar?`<button class="chip glass press sofar"><span>${tops(3)}</span></button>`:''}<div class="spot"></div>${again?'<button class="go press" data-v="again"><span>Play again</span></button>':''}${endRow()}`,(el,done)=>{ wireEnd(el,cols,{tone:w.tone||castById[w.id],names:W.length===G.players.length&&W.length>2?'All of us':list(W.map(p=>p.name)),scores:[...G.players].sort((a,b)=>b.coats-a.coats).slice(0,5).map(p=>`${p.name} ${p.coats}`).join(', ')}); { const t=$('.sofar',el); if(t){ onTap(t,winsSheet); for(let n=3;n>1&&t.scrollWidth>t.clientWidth+1;) $('span:last-child',t).innerHTML=tops(--n); } } joint||fit($('[data-fit]',el)); $$('[data-v]',el).forEach(b=>onTap(b,()=>done(b.dataset.v))); onTap($('.spot',el),()=>{ stage.burst((Math.random()-.5)*1.5,1.2,cols,30); Sound.play('splash'); }); },{spot:joint?{tall:2.95,wide:Math.max(2.9,broad+1.7),x:0,set:'win',fir:{cols}}:{tall:2.95,wide:others.length>1?3.5:2.9,x:others.length===1?-.56:0,set:'win',fir:{cols}}});
+  return screen('win',`${joint?`<h1 class="big">${W.length===G.players.length&&W.length>2?'All of you':esc(list(W.map(p=>p.name)))}</h1>`:`<h1 class="huge" data-fit>${esc(w.name)}</h1>`}<p class="lede">${esc(say)}${note?' '+esc(note):''}</p>${sofar?`<button class="chip glass press sofar"><span>${tops(3)}</span></button>`:''}<div class="spot"></div>${Know.people.length>1&&!G.five?'<button class="chip glass press knows"><span>What we’re good at</span></button>':''}${again?'<button class="go press" data-v="again"><span>Play again</span></button>':''}${endRow()}`,(el,done)=>{ wireEnd(el,cols,{tone:w.tone||castById[w.id],names:W.length===G.players.length&&W.length>2?'All of us':list(W.map(p=>p.name)),scores:[...G.players].sort((a,b)=>b.coats-a.coats).slice(0,5).map(p=>`${p.name} ${p.coats}`).join(', ')}); { const t=$('.sofar',el), k=$('.knows',el); if(k) onTap(k,knowSheet); if(t){ onTap(t,winsSheet); for(let n=3;n>1&&t.scrollWidth>t.clientWidth+1;) $('span:last-child',t).innerHTML=tops(--n); } } joint||fit($('[data-fit]',el)); $$('[data-v]',el).forEach(b=>onTap(b,()=>done(b.dataset.v))); onTap($('.spot',el),()=>{ stage.burst((Math.random()-.5)*1.5,1.2,cols,30); Sound.play('splash'); }); },{spot:joint?{tall:2.95,wide:Math.max(2.9,broad+1.7),x:0,set:'win',fir:{cols}}:{tall:2.95,wide:others.length>1?3.5:2.9,x:others.length===1?-.56:0,set:'win',fir:{cols}}});
 }
 
 /* ------------------------------------------------------------------ Today's five: the same questions for everyone, one go each */
@@ -407,7 +417,7 @@ async function playFive(me,day){
   const Q=five.questions(day), p={id:me.id,name:me.name,coats:0,goal:5,treats:0,swaps:0}, G={players:[p],stealer:null,after:()=>p,five:{marks:me.marks,next:''}}; wash(p.id);
   while(me.marks.length<5){ const i=me.marks.length, q=Q[i]; stage.actors.filter(a=>a!==p.actor).forEach(a=>stage.remove(a)); if(!p.actor||!stage.actors.includes(p.actor)){ p.actor=stage.actors.find(a=>a.id===p.id)||stage.add(p.id,{x:0,fill:0}); }
     const r=await ask(p,q,G); me.marks+=r.ok?'1':'0'; me.time+=Math.min(99,Math.max(1,Math.round(r.ms/1000))); store.set('going',me);
-    if(r.ok) await reveal(r,true); else { r.b.classList.remove('sel'); r.b.classList.add('wrong','shudder'); Sound.play('wrong'); p.actor.sad(); await wait(1150); await reveal(r,false); await wait(1000); }
+    if(r.ok) await reveal(r,true); else { r.b.classList.remove('sel'); r.b.classList.add('wrong','shudder'); Sound.play('wrong'); p.actor.oops(); await wait(1150); await reveal(r,false); await wait(1000); }
     G.five={marks:me.marks,next:i<4?'Next question':'See how you did'}; await story(p,q,r.ok?p:null,G); }
   const n=score(me); if(n) await paintUp(p,p,G,{from:0,to:n/5,say:n===5?'Five out of five':`${['','One','Two','Three','Four'][n]} out of five`});
   const done={id:me.id,name:me.name,marks:me.marks,time:me.time,own:1}; five.add(day,done); store.del('going'); const got=family.sync(); if(!rival(day,done)) await Promise.race([got,wait(1800)]); const foe=rival(day,done); if(foe&&await facing(day,done,foe)==='home') return 'home'; stage.clear();
@@ -418,7 +428,7 @@ async function board(day,mine,view='today'){
   family.sync(4000).then(n=>{ if(n&&$('.board')) $('.board').dispatchEvent(new Event('fresh')); });
   while(true){
     const list=five.list(day), tot=five.soFar(), all=view==='all'&&five.days()>1, L=(all?tot:list).slice(0,8), top=all?L[0].points:score(L[0]), ps=L.map(e=>({id:e.id,name:e.name,e})), won=L.length>1&&top>0;
-    const spot=lineUp(ps,{fills:L.map(e=>all?e.points/(e.days*5):score(e)/5),under:46}); wash(L[0].id); if(won) after(ps[0].actor,700,a=>{ stage.crownOn(a); Sound.play('crown'); a.happy(); }); else after(ps[0].actor,500,a=>score(L[0])>2?a.cheer():a.sad());
+    const spot=lineUp(ps,{fills:L.map(e=>all?e.points/(e.days*5):score(e)/5),under:46}); wash(L[0].id); if(won) after(ps[0].actor,700,a=>{ stage.crownOn(a); Sound.play('crown'); a.happy(); }); else after(ps[0].actor,500,a=>score(L[0])>2?a.cheer():a.oops());
     const v=await screen('wide board',`<div class="top"><span class="tag">${five.name(day)}</span>${closeBtn}</div><h1 class="big">${L.length>1?(all?`${esc(L[0].name)} leads so far`:won?`${esc(L[0].name)} is in front`:'Nobody’s in front'):`${esc(L[0].name)} got ${score(L[0])} out of 5`}</h1>${!all&&mine[0]&&L.some(e=>!e.own)?'<p class="lede out">Tap anyone to see how they did.</p>':''}<div class="spot"></div>${roll(ps,p=>all?`<small>${p.e.points} point${p.e.points===1?'':'s'}</small>`:`<small>${score(p.e)} in ${p.e.time<60?p.e.time+' s':Math.floor(p.e.time/60)+':'+String(p.e.time%60).padStart(2,'0')}</small>`)}
       ${five.days()>1?`<div class="seg glass" style="--n:2;--at:${all?1:0}"><span class="thumb"></span><button class="press" data-v="today" aria-pressed="${!all}">${tk}<span>Today</span></button><button class="press" data-v="all" aria-pressed="${all}">${tk}<span>So far</span></button></div>`:''}
       ${all||!mine[0]?'':`<div class="week" style="--fc:${castById[mine[0].id].c};--fo:${castById[mine[0].id].on}"><b>${days(five.run(mine[0],day))}</b><span>${five.week(mine[0],day).map(d=>`<i class="${d.on?'on':''}${d.now?' now':''}${d.later?' later':''}">${d.l}</i>`).join('')}</span></div>`}
@@ -456,10 +466,11 @@ class Game{
   }
 }
 /* ------------------------------------------------------------------ everyone at once: a question for the whole room, fingers in the air */
-// whoever was right jumps, comes down in fresh paint, and their number goes up
-function paintRight(P,right){ const e=epoch;
-  right.forEach((p,i)=>setTimeout(()=>{ if(e!==epoch||!stage.actors.includes(p.actor)) return; const a=p.actor; Sound.play('leap'); a.feel('wow'); a.leap(a.x,a.z,{t:.95,up:1.35,arms:2.7,to:a.floor,then:()=>{ Sound.play('land'); a.happy(); }}); setTimeout(()=>{ if(e!==epoch) return; Sound.play('splash'); a.coat(p.coats/p.goal); stage.splash(a.x,a.y+.6,a.tone,18); const d=$$('.names>div',screenEl)[P.indexOf(p)], s=d&&$('strong',d); if(s){ s.textContent=p.coats; s.classList.add('pop'); } },470); },500+i*330));
-  P.filter(p=>!right.includes(p)).forEach((p,i)=>setTimeout(()=>{ if(e===epoch) right.length?p.actor.clap(4):p.actor.shrug(); },700+i*120)); }
+// whoever was right jumps, comes down in fresh paint, and their number goes up. Whoever lost a bet watches theirs run off
+function paintRight(P,right,lost=[]){ const e=epoch, tell=p=>{ const d=$$('.names>div',screenEl)[P.indexOf(p)], s=d&&$('strong',d); if(!s) return; s.textContent=p.coats; s.classList.add('pop'); $('i',s.parentNode)?.classList.add('show'); };
+  lost.forEach((p,i)=>setTimeout(()=>{ if(e!==epoch||!stage.actors.includes(p.actor)) return; const a=p.actor; a.oops(); Sound.play('pour'); a.rise(p.coats/p.goal,1.1); stage.splash(a.x,a.y+.3,a.tone,26); tell(p); },500+(right.length+i)*330));
+  right.forEach((p,i)=>setTimeout(()=>{ if(e!==epoch||!stage.actors.includes(p.actor)) return; const a=p.actor; Sound.play('leap'); a.feel('wow'); a.leap(a.x,a.z,{t:.95,up:1.35,arms:2.7,to:a.floor,then:()=>{ Sound.play('land'); a.happy(); }}); setTimeout(()=>{ if(e!==epoch) return; Sound.play('splash'); a.coat(p.coats/p.goal); stage.splash(a.x,a.y+.6,a.tone,18); tell(p); },470); },500+i*330));
+  P.filter(p=>!right.includes(p)&&!lost.includes(p)).forEach((p,i)=>setTimeout(()=>{ if(e===epoch) right.length?p.actor.clap(4):p.actor.shrug(); },700+i*120)); }
 const list=n=>n.join(', ').replace(/, ([^,]*)$/,' and $1');
 class Party{
   constructor(s){ Object.assign(this,{n:0,cats:[],tied:null,winner:null},s); }
@@ -469,8 +480,8 @@ class Party{
   save(){ store.set('game',{mode:this.mode,n:this.n,cats:this.cats,tied:this.tied,players:this.players.map(({actor,...p})=>p)}); }
   async play(){
     while(true){ this.save(); const who=this.tied?this.players.filter(p=>this.tied.includes(p.id)):this.players, top=Math.max(...who.map(p=>p.coats/p.goal));
-      if(!this.cats.length) this.cats=shuffle(subs.on); wash((this.leader()||pick(who)).id); let q,order; do{ q=Bag.draw(this.cats[0],this.tied?2:Bag.next(top)); order=shuffle(q.o.map((t,i)=>({t,ok:i===0}))); if(q.o.every(t=>/^[\d,.]+\D*$/.test(t))) order.sort((a,b)=>parseFloat(a.t.replace(/,/g,''))-parseFloat(b.t.replace(/,/g,''))); }while(await this.read(q,order,who)==='swap');
-      this.cats.shift(); this.n++; const right=await this.mark(q,order,who); Bag.beaten=!right.length; const solo=right.length===1&&who.length>2&&!this.tied;
+      const last=[...who].sort((a,b)=>a.coats-b.coats)[0]; if(!this.cats.length) this.cats=Know.order(shuffle(subs.on),last); wash((this.leader()||pick(who)).id); let q,order; do{ q=Bag.draw(this.cats[0],this.tied?2:Bag.next(top,Know.stuck(who)?0:1)); order=shuffle(q.o.map((t,i)=>({t,ok:i===0}))); if(q.o.every(t=>/^[\d,.]+\D*$/.test(t))) order.sort((a,b)=>parseFloat(a.t.replace(/,/g,''))-parseFloat(b.t.replace(/,/g,''))); await getReady(this.tied?'The decider':`Question ${this.n+1}`); }while(await this.read(q,order,who)==='swap');
+      this.cats.shift(); this.n++; const right=await this.mark(q,order,who); Bag.beaten=!right.length; Know.table(who,right,{q:q.id,c:q.c,l:q.l}); const solo=right.length===1&&who.length>2&&!this.tied;
       if(this.tied){ if(right.length===1){ this.winner=right[0].id; } else if(right.length) this.tied=right.map(p=>p.id); }
       else { right.forEach(p=>{ p.was=p.coats; p.coats=Math.min(p.goal,p.coats+(solo?2:1)); }); const done=this.players.filter(p=>p.coats>=p.goal); if(done.length===1) this.winner=done[0].id; else if(done.length) this.tied=done.map(p=>p.id); }
       await this.paint(who,right,solo); if(this.winner) break; }
@@ -478,10 +489,10 @@ class Party{
   }
   read(q,order,who){
     const master=this.mode==='master', say=this.tied?`Just ${list(who.map(p=>p.name))}. First to get one on their own wins.`:this.n?'':master?'Read it out. Everyone holds up one to four fingers.':'Pick a number, then hold up that many fingers on my count.', spot=lineUp(who,{under:8,set:q.c}); who.forEach((p,i)=>setTimeout(()=>p.actor.think(),i*90));
-    return screen('ask party',`<div class="top">${tallyOf(this.players)}${pauseBtn}</div><div class="spot"></div>${say?`<p class="lede soft">${esc(say)}</p>`:''}<h1 class="q">${esc(q.q)}</h1><div class="answers cascade">${order.map((o,i)=>`<div class="ans glass ${master&&o.ok?'key':''}"><b>${i+1}</b><span>${esc(o.t)}</span>${tk}</div>`).join('')}</div>
+    return screen('ask party',`<div class="top">${tallyOf(this.players)}${pauseBtn}</div>${clocks()?clockFace:''}<div class="spot"></div>${say?`<p class="lede soft">${esc(say)}</p>`:''}<h1 class="q">${esc(q.q)}</h1><div class="answers cascade">${order.map((o,i)=>`<div class="ans glass ${master&&o.ok?'key':''}"><b>${i+1}</b><span>${esc(o.t)}</span>${tk}</div>`).join('')}</div>
       <div class="tools"><div class="row ask-row"><button class="alt glass press" data-swap><span>Swap it</span></button><button class="go press" data-up><span>Fingers up</span></button></div><button class="go press lockin" data-show><span>Show the answer</span></button></div><div class="count" aria-live="assertive" hidden></div>`,(el,done)=>{ sizeQ(el); let busy=false;
-        onTap($('[data-swap]',el),()=>{ if(!busy){ Sound.play('swap'); done('swap'); } });
-        onTap($('[data-up]',el),async()=>{ if(busy) return; busy=true; const c=$('.count',el); $('.row',el).style.visibility='hidden'; stage.dim(.35); for(const [i,t] of ['3','2','1'].entries()){ c.hidden=false; c.innerHTML=`<b>${t}</b>`; Sound.note(-12+i*2,.6); haptic(); who.forEach(p=>p.actor.jump(2.2)); await wait(reduced?500:720); } c.innerHTML='<b class="up">Fingers up!</b>'; Sound.play('chosen'); who.forEach(p=>p.actor.cheer()); await wait(1500); c.hidden=true; stage.dim(0); if(master) done('ok'); else { $('.row',el).hidden=true; $('.tools',el).classList.add('ready'); } });
+        let T=null; onTap($('[data-swap]',el),()=>{ if(!busy){ T?.stop(); Sound.play('swap'); done('swap'); } });
+        const up=async()=>{ if(busy) return; busy=true; T?.stop(); const c=$('.count',el); $('.row',el).style.visibility='hidden'; stage.dim(.35); for(const [i,t] of ['3','2','1'].entries()){ c.hidden=false; c.innerHTML=`<b>${t}</b>`; Sound.note(-12+i*2,.6); haptic(); who.forEach(p=>p.actor.jump(2.2)); await wait(reduced?500:720); } c.innerHTML='<b class="up">Fingers up!</b>'; Sound.play('chosen'); who.forEach(p=>p.actor.cheer()); await wait(1500); c.hidden=true; stage.dim(0); if(master) done('ok'); else { $('.row',el).hidden=true; $('.tools',el).classList.add('ready'); } }; onTap($('[data-up]',el),up); if(clocks()) T=countdown(el,(this.n?25:32)+(Voice.on?12:0),up,{until:3});
         onTap($('[data-show]',el),async()=>{ $('.tools',el).style.visibility='hidden'; $$('.ans',el)[order.findIndex(o=>o.ok)].classList.add('right'); Sound.play('right'); await wait(1700); done('ok'); });
       },{spot});
   }
@@ -512,11 +523,12 @@ let navi=null, naviAt=0;
 async function navidog(){ if(!festive()||reduced||document.hidden||navi?.pop||Date.now()-naviAt<26000) return; naviAt=Date.now(); const m=await import('./navidog.js'), home=()=>$('.screen.home:not(.leave)')&&$('#sheet').hidden; if(!home()) return;
   try{ navi=navi||await new m.Guide(document.body,false,true).ready(); }catch{ return; } await wait(120); if(!home()) return; const W=innerWidth, H=innerHeight, side=Math.random()<.5?-1:1, S=Math.min(W*.78,H*.46,520), c=m.carol({top:H*.20,size:Math.min(W/5.2,H*.15,176)});
   navi.peek(side,{y:H*.60+S*.66,S,on:c.on,after:()=>c.end()}); }
-const {home,chooseGame}=makeFront({BACK,navidog,$,$$,esc,shuffle,pick,store,stage,Sound,screen,onTap,wash,mix,doze,closeBtn,reduced,yule,five,family,live,split,canKeep,keepIt}); // the coats of paint, and the fan of cards
+const panel=makeEase({$$,onTap,sheet}), easier=()=>{ navi?.hide(); return panel(); };
+const {home,chooseGame}=makeFront({easier,BACK,navidog,$,$$,esc,shuffle,pick,store,stage,Sound,screen,onTap,wash,mix,doze,closeBtn,reduced,yule,five,family,live,split,canKeep,keepIt}); // the coats of paint, and the fan of cards
 const Phones=makePhones({BACK,onScreen,CAST,freshShow:P=>new Room({mode:'show',len:3,players:P}),oldShow:s=>new Room(s),addOne,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,setSpot,onTap,sheet,points,tally,wash,img,castById,pauseBtn,closeBtn,Bag,SUBJECTS,subs,fit,when,choosePiece,nameThem,chooseMode,lineUp,roll,room,pickPaint,paintRight,finale,sizeQ,closeUp,tk,copy,haptic,list,family,reduced,bump:()=>{ epoch++; stage.dim(0); }});
-const {Room}=makeParty({BACK,festive,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,tally,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,CAST,byTaste,votes,voteOn,sizeQ,Bag,BANK,SUBJECTS,hue,mark:(G,q,o,who)=>Party.prototype.mark.call(G,q,o,who)});
+const {Room,getReady}=makeParty({BACK,festive,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,tally,wash,img,castById,pauseBtn,lineUp,roll,paintRight,clocks,Voice,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,CAST,byTaste,votes,voteOn,sizeQ,Bag,BANK,SUBJECTS,hue,Know,mark:(G,q,o,who)=>Party.prototype.mark.call(G,q,o,who)});
 async function main(){
-  Sound.set(store.get('sound',true)); Voice.init({on:store.get('voice',false),put:v=>store.set('voice',v),tell:()=>{ $$('.hear').forEach(b=>b.remove()); note('This phone can’t read out here.'); }}); addEventListener('click',()=>Voice.wake(),true); { const s=store.get('game',null); if(s&&!whole(s)) store.del('game'); } let first=true, slips=0; const back=Date.now()-store.get('on',0)<18e5; let came=null, results=false; try{ came=live&&split((new URLSearchParams(location.search).get('j')||'').toLowerCase()); const at=new URLSearchParams(location.search), app=live&&at.get('app'), f=live&&at.get('f'); if(app) takeOn(app,at.get('me')); if(f&&family.join(f)&&!app) results=true; const [g]=live&&at.get('s')&&!app?five.read('cmc-'+at.get('s')):[]; if(g){ five.take(g.day,g.e); if(!five.list(g.day).some(e=>e.own&&e.id===g.e.id&&e.name===g.e.name)) store.set('from',{day:g.day,id:g.e.id,name:g.e.name}); results=true; } if(came||f||app||g) history.replaceState(null,'',location.pathname); handOn(); setInterval(handOn,2500); }catch{}
+  Sound.set(store.get('sound',true)); Voice.init({on:store.get('voice',false)||ease.loud,put:v=>store.set('voice',v),tell:()=>{ $$('.hear').forEach(b=>b.remove()); note('This phone can’t read out here.'); }}); addEventListener('click',()=>Voice.wake(),true); { const s=store.get('game',null); if(s&&!whole(s)) store.del('game'); } let first=true, slips=0; const back=Date.now()-store.get('on',0)<18e5; let came=null, results=false; try{ came=live&&split((new URLSearchParams(location.search).get('j')||'').toLowerCase()); const at=new URLSearchParams(location.search), app=live&&at.get('app'), f=live&&at.get('f'); if(app) takeOn(app,at.get('me')); if(f&&family.join(f)&&!app) results=true; const [g]=live&&at.get('s')&&!app?five.read('cmc-'+at.get('s')):[]; if(g){ five.take(g.day,g.e); if(!five.list(g.day).some(e=>e.own&&e.id===g.e.id&&e.name===g.e.name)) store.set('from',{day:g.day,id:g.e.id,name:g.e.name}); results=true; } if(came||f||app||g) history.replaceState(null,'',location.pathname); handOn(); setInterval(handOn,2500); }catch{}
     const inRoom=live&&store.get('room',null); let again=came&&!(back&&inRoom&&inRoom.code===came.hue+came.n)?'join':back&&inRoom?'back':back&&store.get('game',null)?'play':back&&store.get('setup',null)?'setup':results?'five':null; // the page was reloaded in the middle of something: go straight back to it
     const onNow=()=>{ if(leaveGame&&(store.get('game',null)||store.get('setup',null)||store.get('room',null))) store.set('on',Date.now()); }; addEventListener('pagehide',onNow); document.addEventListener('visibilitychange',onNow); setInterval(onNow,5000);
   while(true){
@@ -524,7 +536,7 @@ async function main(){
     const phones=async(...a)=>{ if(await Promise.race([Phones.phones(...a),left])===BACK&&v==='new') again='new'; if(Phones.inside()) Phones.quit(); epoch++; stage.dim(0); leaveGame=null; store.del('on'); };
     if(v==='join'){ await phones(came.hue+came.n); continue; } if(v==='back'){ await phones(null,store.get('room',null)); continue; }
     if(v==='five'){ await Promise.race([todaysFive(),left]); leaveGame=null; continue; }
-    if(v==='just'){ const ps=await Promise.race([whoIsIn(),left]); if(ps==='home'||ps===BACK){ leaveGame=null; continue; } g=Room.fresh(ps,'show'); g.just=true; } else if(v==='play'&&store.get('game',null)) g=revive(store.get('game')); else { const was=v==='setup'?store.get('setup',null):null; let mode=was?was.mode:v==='party'?await chooseGame(PLAYS,'Which party game?'):v==='live'?'live':await chooseGame(); if(mode===BACK){ leaveGame=null; continue; } if(mode==='live'||mode==='big'){ await phones(null,null,mode==='big'); continue; } store.del('game'); const gang=was?[]:store.get('gang',[]).filter(p=>castById[p.id]), same=gang.length>1&&gang.length<=mostIn(mode); const ps=await Promise.race([gather(mode,was?was.players:same?gang:[],same),left]); store.del('setup'); if(ps==='home') continue; if(ps===BACK){ again=TABLE[mode]&&mode!=='show'?'party':'new'; continue; } g=mode==='turns'?Game.fresh(ps):TABLE[mode]?Room.fresh(ps,mode):Array.isArray(ps)?Party.fresh(ps,mode):ps; }
+    if(v==='just'){ const ps=await Promise.race([whoIsIn(),left]); if(ps==='home'||ps===BACK){ leaveGame=null; continue; } g=Room.fresh(ps,'show'); g.just=true; } else if(v==='play'&&store.get('game',null)) g=revive(store.get('game')); else { const was=v==='setup'?store.get('setup',null):null; let mode=was?was.mode:v==='show'?'show':v==='party'?await chooseGame(PLAYS,'Which party game?'):v==='live'?'live':await chooseGame(); if(mode===BACK){ leaveGame=null; continue; } if(mode==='live'||mode==='big'){ await phones(null,null,mode==='big'); continue; } store.del('game'); const gang=was?[]:store.get('gang',[]).filter(p=>castById[p.id]), same=gang.length>1&&gang.length<=mostIn(mode); const ps=await Promise.race([gather(mode,was?was.players:same?gang:[],same),left]); store.del('setup'); if(ps==='home') continue; if(ps===BACK){ again=TABLE[mode]&&mode!=='show'?'party':'new'; continue; } g=mode==='turns'?Game.fresh(ps):TABLE[mode]?Room.fresh(ps,mode):Array.isArray(ps)?Party.fresh(ps,mode):ps; }
     try{ while(g){ const r=await Promise.race([g.play(),left]); if(r===BACK) again=g.mode==='show'?'new':'party'; g=r==='again'?g.again():null; } }
     catch(e){ console.error(e); epoch++; stage.dim(0); if(++slips>1) store.del('game'); } // something broke: home, with the game still there to carry on. Twice, and it’s let go
     leaveGame=null; store.del('on');

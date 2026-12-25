@@ -68,7 +68,7 @@ export function makeTeams(K){
       const duel=this.mode==='duel', other=duel&&this.teams[1-this.turn], cap=t.players[t.cap]; wash(t.tone); const {c,l}=await this.choose(t,cap); this.lastCats=[c,...this.lastCats].slice(0,3);
       stage.clear(); const p={id:cap.id,name:cap.name,treats:t.treats,swaps:t.swaps,tone:t.tone,coats:0,goal:1}, G={players:[p],stealer:null,crew:true,next:'',tally:()=>tally(this.teams.map(x=>({name:x.tone.name,n:Math.min(x.level,this.goal),c:x.tone.c,on:x.tone.on,me:duel&&x===t})),this.goal)}; p.actor=stage.add(cap.id,{x:2.8,tone:t.tone,fill:0}); p.actor.leap(0,0,{t:.55,up:.8,then:()=>{ Sound.play('land'); p.actor.think(); }});
       let q,r; do{ q=Bag.draw(c,l); r=await ask(p,q,G); }while(r.swap); t.treats=p.treats; t.swaps=p.swaps;
-      let won=r.ok?t:null, who=p; if(!r.ok){ r.b.classList.remove('sel'); r.b.classList.add('wrong','shudder'); $('.answers',r.el).classList.remove('chosen'); Sound.play('wrong'); p.actor.sad(); await wait(1250);
+      let won=r.ok?t:null, who=p; if(!r.ok){ r.b.classList.remove('sel'); r.b.classList.add('wrong','shudder'); $('.answers',r.el).classList.remove('chosen'); Sound.play('wrong'); p.actor.oops(); await wait(1250);
         const go=duel&&await chance(r,{line:`Not that one. ${Cap(other.tone.the)} can steal ${many(l,'measure')}. ${esc(other.players[other.cap].name)} has the last word.`,yes:'Have a go',id:1});
         if(go){ const s=other.players[other.cap]; who={id:s.id,name:s.name,tone:other.tone,coats:0,goal:1}; if(await guess(who,p,r,G)) won=other; else who=p; } else { await reveal(r,false); await wait(900); } }
       if(won) await reveal(r,true);
@@ -90,7 +90,7 @@ export function makeTeams(K){
     }
     async spill(t){
       const spot=room([t],{under:68,head:.75,set:'shop'}); t.pot.set(t.level); t.level--; const jose=Math.random()<.45, last=this.left<=1;
-      await screen('wide pouring',`<div class="spot"></div>${score([t],{t,n:t.level+1})}<h1 class="big">${jose?'Jose! Not the pot!':'One measure on the floor'}</h1><p class="lede">${last?'And that was the last question.':`${Cap(W[this.goal-t.level])} to go, ${many(this.left-1,'question')} left.`}</p>`,(el,done)=>{ const knock=()=>{ stage.spillPot(t.pot,t.level,s=>Sound.play(s)); const s=$('.names strong',el); s.textContent=t.level; s.classList.add('pop'); everyone(t).forEach((a,i)=>{ a.feel('wow'); when(350+i*80,()=>jose?a.shrug():a.sad()); }); };
+      await screen('wide pouring',`<div class="spot"></div>${score([t],{t,n:t.level+1})}<h1 class="big">${jose?'Jose! Not the pot!':'One measure on the floor'}</h1><p class="lede">${last?'And that was the last question.':`${Cap(W[this.goal-t.level])} to go, ${many(this.left-1,'question')} left.`}</p>`,(el,done)=>{ const knock=()=>{ stage.spillPot(t.pot,t.level,s=>Sound.play(s)); const s=$('.names strong',el); s.textContent=t.level; s.classList.add('pop'); everyone(t).forEach((a,i)=>{ a.feel('wow'); when(350+i*80,()=>jose?a.shrug():a.oops()); }); };
         if(jose){ when(150,()=>joseDash(t.tone.c,2.05,1)); when(1150,knock); when(3700,()=>done()); } else { when(500,knock); when(2700,()=>done()); } },{spot});
     }
     async end(){
