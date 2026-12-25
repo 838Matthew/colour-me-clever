@@ -16,7 +16,7 @@ const drop='<svg viewBox="0 0 20 26" fill="currentColor" aria-hidden="true"><pat
 const BRAVE=['','Easy, pours one','Trickier, pours two','Fiendish, pours three'];
 
 export function makeTeams(K){
-  const {endRow,wireEnd,festive,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,points,tally,ask,reveal,chance,guess,story,wash,img,castById,pauseBtn,closeBtn,Bag,SUBJECTS,subs,hue,fit,when,joseDash,reduced}=K;
+  const {BACK,endRow,wireEnd,festive,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,points,tally,ask,reveal,chance,guess,story,wash,img,castById,pauseBtn,closeBtn,Bag,SUBJECTS,subs,hue,fit,when,joseDash,reduced}=K;
 
   // how a team stands behind its pot: one bench, or two like a team photograph
   const S=1.16, Z=.55;
@@ -33,23 +33,23 @@ export function makeTeams(K){
   const everyone=t=>t.players.map(p=>p.actor), score=(ts,was)=>`<div class="names">${ts.map(t=>`<div><b>${t.tone.name}</b>${points(Math.min(was&&t===was.t?was.n:t.level,t.goal),t.goal)}</div>`).join('')}</div>`;
 
   /* ---- setting up ---- */
-  async function pickPaint(players,goal,taken,title){
+  async function pickPaint(players,goal,taken,title,back=false){
     let cur=pick(TONES.filter(t=>!taken.includes(t.id))); const team={tone:cur,players,goal,level:goal*.62}; wash(cur); const spot=room([team],{set:'shop'});
     const id=await screen('pick',`<h1 class="big name">${title}</h1><div class="spot"></div><p class="lede tag" data-nm>&nbsp;</p><div class="grid paints">${TONES.map(t=>`<button class="face paint press ${taken.includes(t.id)?'gone':''}" ${taken.includes(t.id)?'disabled':''} style="--fc:${t.c};--fd:${t.deep}" data-t="${t.id}" aria-label="${t.name}">${t.metal?'<i></i>':''}</button>`).join('')}</div><button class="go press" data-ok><span></span></button>`,(el,done)=>{
       const mark=()=>{ $$('.paint',el).forEach(f=>f.classList.toggle('sel',f.dataset.t===cur.id)); $('[data-nm]',el).textContent=cur.name; $('[data-ok] span:last-child',el).textContent=`We’re ${cur.the}`; };
       $$('.paint',el).forEach(f=>onTap(f,()=>{ const t=toneBy(f.dataset.t); if(t===cur){ everyone(team).forEach(a=>a.cheer()); return; } cur=t; mark(); wash(t,{time:.7}); team.pot.dye(t); team.pot.plop(1.6); Sound.play('splash'); everyone(team).forEach((a,i)=>{ a.dye(t); when(i*60,()=>a.happy()); }); }));
       onTap($('[data-ok]',el),()=>{ Sound.play('chosen'); everyone(team).forEach(a=>a.cheer()); setTimeout(()=>done(cur.id),800); }); mark(); everyone(team).forEach((a,i)=>when(250+i*140,()=>a.wave()));
-    },{spot});
+    },{spot,back});
     stage.clear(); return id;
   }
   // two sides: tap anyone to send them across
-  function sides(players){
-    let side=Object.fromEntries(shuffle(players).map((p,i)=>[p.id,i%2]));
+  function sides(players,was){
+    let side=was?Object.fromEntries(was.flatMap((t,k)=>t.map(p=>[p.id,k]))):Object.fromEntries(shuffle(players).map((p,i)=>[p.id,i%2]));
     return screen('wide sides',`<div class="top"><span class="tag">Two teams</span>${closeBtn}</div><h1 class="big">Who’s on which team?</h1><p class="lede">Tap someone to send them across.</p><div class="both"><div class="side glass" data-k="0"><p>First team</p></div><div class="side glass" data-k="1"><p>Second team</p></div></div><button class="alt glass press" data-mix><span>Shuffle everyone</span></button><button class="go press" data-ok><span>That’s the teams</span></button>`,(el,done)=>{
       const box=$$('.side',el), faces=players.map(p=>{ const b=document.createElement('button'); b.className='press mate'; b.dataset.side=p.id; b.innerHTML=`<span class="lit"></span><span class="face" style="--fc:${castById[p.id].c}">${img(p.id)}</span>${esc(p.name)}`; onTap(b,()=>{ const from=side[p.id]; if(Object.values(side).filter(s=>s===from).length<2){ b.classList.add('shudder'); setTimeout(()=>b.classList.remove('shudder'),450); return; } side[p.id]=1-from; Sound.play('leap'); put(); }); return b; });
       const put=()=>{ const was=faces.map(b=>b.isConnected&&b.getBoundingClientRect()); players.forEach((p,i)=>{ const to=box[side[p.id]]; if(faces[i].parentNode!==to) to.append(faces[i]); }); faces.forEach((b,i)=>{ if(!was[i]||reduced) return; const n=b.getBoundingClientRect(), dx=was[i].left-n.left, dy=was[i].top-n.top; if(Math.hypot(dx,dy)>2) b.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:560,easing:'cubic-bezier(.3,1.4,.5,1)'}); }); };
       put(); onTap($('[data-mix]',el),()=>{ Sound.play('swap'); side=Object.fromEntries(shuffle(players).map((p,i)=>[p.id,i%2])); put(); }); onTap($('[data-ok]',el),()=>done([0,1].map(k=>players.filter(p=>side[p.id]===k)))); onTap($('[data-v=home]',el),()=>done('home'));
-    });
+    },{back:true});
   }
 
   /* ---- playing ---- */

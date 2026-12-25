@@ -48,6 +48,10 @@ h1,h2{font-weight:800;letter-spacing:-.012em;line-height:.96;text-wrap:balance}
 
 .top{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:12px}
 .top .round{flex:none}
+/* one step back: the first thing in the top bar, or in the corner beside the title */
+.top>.back+*{margin-right:auto}.screen.backs>.back{position:absolute;z-index:4;margin:0;left:calc(var(--sl) + 20px);top:calc(var(--st) + 14px)}.screen.backs>.back~.big:first-of-type{padding-left:58px;min-height:44px}
+@media (min-width:760px) and (min-aspect-ratio:1/1){ .screen.backs>.back~.big:first-of-type{padding-left:0;min-height:0} }
+@media (min-width:700px) and (max-aspect-ratio:1/1){ .screen.backs>.back{left:11vw} }
 .round{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center}
 .round svg{width:20px;height:20px;position:relative;z-index:2}
 .coats{display:flex;gap:7px;align-items:center}
@@ -327,7 +331,7 @@ h1,h2{font-weight:800;letter-spacing:-.012em;line-height:.96;text-wrap:balance}
   .screen.fanned:not(.wide):not(.dipping){padding:calc(var(--st) + 14px) calc(var(--sr) + 20px) calc(var(--sb) + 18px) calc(var(--sl) + 20px);justify-content:flex-start;gap:10px} .screen.fanned>.top,.screen.fanned>.go{align-self:center;width:min(100%,560px)}
   .screen .huge{font-size:clamp(64px,8.4vw,132px)} .screen .big{font-size:clamp(38px,4vw,58px)} .screen .lede{font-size:21px}
   .screen .top{position:relative}
-  .screen.wide>:not(.spot):not(.names):not(.count){align-self:center;width:min(100%,560px)}
+  .screen.wide>:not(.spot):not(.names):not(.count):not(.back){align-self:center;width:min(100%,560px)}
   .screen.wide>h1,.screen.wide>.lede{text-align:center;text-wrap:balance}
   .screen.pick .tag{text-align:left;margin:-8px 0 4px}
   .screen.sides{justify-content:center}.screen.sides:not(.x)>.both{flex-direction:row;flex:none;width:min(100%,860px)}.sides .side{min-height:min(300px,40vh)}.sides .mate{width:104px;font-size:20px}
@@ -483,3 +487,4 @@ h1.code{font-size:clamp(31px,8.9vw,58px);line-height:.95;margin:8px 0 13px}h1.co
 /* the rules, one at a time, as Jose gives them */
 .byjose .how li{opacity:0;transform:translateX(26px)}.byjose .how li.in{opacity:1;transform:none;transition:transform .55s var(--spring),opacity .2s}
 .how span{text-wrap:pretty}
+@media (max-width:350px){ .screen.backs>.back~.big:first-of-type{padding-left:54px;font-size:30px} }

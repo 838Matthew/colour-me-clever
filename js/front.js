@@ -26,7 +26,7 @@ export const PLAYS=[
 const PEOPLE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8.500" cy="7.500" r="4"/><path d="M1 20c0-4.400 3.200-7 7.500-7s7.500 2.600 7.500 7z"/><circle cx="17.600" cy="9" r="3.100"/><path d="M17.800 13.600c3.300 0 5.400 2 5.400 5.400h-5c-.2-2-1-3.700-2.300-5 .6-.3 1.200-.4 1.900-.4z"/></svg>', PHONE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" aria-hidden="true"><rect x="6" y="2.500" width="12" height="19" rx="3.200"/><path d="M10.500 18.300h3" stroke-linecap="round"/></svg>';
 
 export function makeFront(K){
-  const {$,$$,esc,shuffle,pick,store,stage,Sound,screen,onTap,wash,mix,doze,castImg,closeBtn,reduced,yule,five,navidog,family,live,split,canKeep,keepIt}=K;
+  const {BACK,$,$$,esc,shuffle,pick,store,stage,Sound,screen,onTap,wash,mix,doze,castImg,closeBtn,reduced,yule,five,navidog,family,live,split,canKeep,keepIt}=K;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
   /* ------------------------------------------------------------------ home */
@@ -80,16 +80,16 @@ export function makeFront(K){
     const from=Math.max(0,list.findIndex(l=>l[0]===store.get('chose.'+(list===QUIZ?'quiz':'party'),''))); let F=null, keys=null; stage.clear();
     const bg=k=>{ const c=list[k][1]==='#FFC20A'?'#F07A00':list[k][1]; return {id:'card-'+k,c:mix(c,'#0B0420',.34),deep:mix(c,'#050110',.76),on:'#FFFFFF'}; };
     wash(bg(from),{quiet:true});
-    const v=await screen('fanned',`<div class="top">${yuleSwitch(yule,list===QUIZ?'Christmas questions':'Christmas cards')||`<span class="tag">${title}</span>`}${closeBtn}</div><div class="fan ${yule.on?'strung':''}" role="group" aria-roledescription="carousel" aria-label="${title}">${yule.here?'<div class="bulbs" aria-hidden="true"></div>':''}${list.map(([k,c,o,art,t,s,n,ph])=>`<article class="swatch" style="--k:${c}" aria-label="${t}"><div class="col"></div><img class="art" src="img/t-${art}.webp" alt="" draggable="false"><div class="lab"><h2>${t}</h2><p>${s}</p><p class="facts"><span>${PEOPLE}${n}</span><span>${PHONE}${ph}</span></p></div></article>`).join('')}</div>
+    const v=await screen('fanned',`<div class="top">${yuleSwitch(yule,list===QUIZ?'Christmas questions':'Christmas cards')||`<span class="tag">${title}</span>`}</div><div class="fan ${yule.on?'strung':''}" role="group" aria-roledescription="carousel" aria-label="${title}">${yule.here?'<div class="bulbs" aria-hidden="true"></div>':''}${list.map(([k,c,o,art,t,s,n,ph])=>`<article class="swatch" style="--k:${c}" aria-label="${t}"><div class="col"></div><img class="art" src="img/t-${art}.webp" alt="" draggable="false"><div class="lab"><h2>${t}</h2><p>${s}</p><p class="facts"><span>${PEOPLE}${n}</span><span>${PHONE}${ph}</span></p></div></article>`).join('')}</div>
       <div class="dabs"><button class="press" data-by="-1" aria-label="The one before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>${list.map((l,i)=>`<button class="daub" data-i="${i}" style="--k:${l[1]}" aria-label="${l[4]}"><i></i></button>`).join('')}<button class="press" data-by="1" aria-label="The next one"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
       <button class="go press" data-go><span>Play this</span></button>`,(el,done)=>{
         const sw=$('[data-yule]',el); if(sw) onTap(sw,()=>{ yule.set(!yule.on); sw.setAttribute('aria-checked',yule.on); $('.fan',el).classList.toggle('strung',yule.on); Sound.play(yule.on?'bells':'peg',1); });
         const go=$('[data-go]',el), dabs=$$('.daub',el), [back,on]=$$('[data-by]',el); let over=false;
         const turn=(k,quiet)=>{ if(over) return; wash(bg(k),{quiet:true,time:.6}); dabs.forEach((d,i)=>d.setAttribute('aria-current',i===k)); back.disabled=k===0; on.disabled=k===list.length-1; if(!quiet) Sound.play('peg',1); };
         const open=k=>{ if(over) return; over=true; store.set('chose.'+(list===QUIZ?'quiz':'party'),list[k][0]); const c=$$('.swatch',el)[k]; el.classList.add('chosen'); c.classList.add('it'); Sound.play('lock'); setTimeout(()=>done(list[k][0]),reduced?60:380); };
-        F=fan($('.fan',el),list.length,{start:from,turn,open}); onTap(go,()=>open(F.at())); onTap(back,()=>F.by(-1)); onTap(on,()=>F.by(1)); dabs.forEach((d,i)=>onTap(d,()=>F.to(i))); onTap($('[data-v=home]',el),()=>{ if(!over){ over=true; done('home'); } });
+        F=fan($('.fan',el),list.length,{start:from,turn,open}); onTap(go,()=>open(F.at())); onTap(back,()=>F.by(-1)); onTap(on,()=>F.by(1)); dabs.forEach((d,i)=>onTap(d,()=>F.to(i)));
         keys=e=>{ if(e.key==='ArrowRight') F.by(1); else if(e.key==='ArrowLeft') F.by(-1); else if(e.key==='Enter'&&document.activeElement===document.body) open(F.at()); }; addEventListener('keydown',keys);
-      },{spot:{set:'paint'}});
+      },{spot:{set:'paint'},back:true});
     F?.end(); removeEventListener('keydown',keys); return v;
   }
   return {home,chooseGame};

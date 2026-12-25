@@ -29,7 +29,7 @@ const paintOf=h=>{ const light=eye(h)[0]>.66, ink=shade(h,.84); return {id:h,c:h
 const POORLY={c:'#A9B08C',p:'#A3AB84',deep:'#5B6145',on:'#22260F',ink:'#22260F',metal:0}; // whoever is Off Colour goes this one
 
 export function makeParty(K){
-  const {$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,festive}=K;
+  const {BACK,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,wash,img,castById,pauseBtn,lineUp,roll,paintRight,finale,fit,when,haptic,list,joseDash,reduced,yule,tk,festive}=K;
   const strip=p=>{ const {actor,was,tone,...q}=p; return q; }, faceOf=p=>`<span class="face" style="--fc:${castById[p.id].c}">${img(p.id)}</span>`;
   const quiet=()=>document.hidden||!$('#sheet').hidden; // locked, in another app, or paused: time stands still
 
@@ -75,8 +75,8 @@ export function makeParty(K){
     if(reduced){ j.x=.62; j.sit(-.2); return; } j.x=2.6; when(260,()=>{ if(!here()) return; Sound.play('paws'); j.goTo(.62,.35,2.6,()=>{ if(!here()) return; S.forEach((l,i)=>when(120+i*620,()=>{ if(!here()) return; l.classList.add('in'); Sound.play('pick',i); nod(); })); when(400+S.length*620,()=>{ if(here()){ j.sit(-.2); j.bark(); Sound.play('bark'); } }); }); }); }
   async function how(G){
     const row=PARTY.find(r=>r[0]===G.mode); stage.clear(); wash(row[1]); const a=stage.add(row[1],{x:-2.8,fill:.36}), xmas=festive();
-    await screen('hand rules'+(xmas&&!reduced?' byjose':''),`<div class="top"><span class="tag">${xmas?'Jose the Feliz Navidog explains':'How it goes'}</span>${pauseBtn}</div><div class="spot"></div><h1 class="big">${row[2]}</h1><ol class="how">${HOW[G.mode](G.players.length).map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol><button class="go press" data-ok><span>Let’s play</span></button>`,(el,done)=>{ a.leap(xmas?-.52:0,0,{t:.6,up:.9,then:()=>{ Sound.play('land'); a.happy(); }}); onTap($('[data-ok]',el),()=>done());
-      if(xmas) explain(el); },{spot:{tall:2.6,wide:xmas?2.7:2,set:'shop'}});
+    return screen('hand rules'+(xmas&&!reduced?' byjose':''),`<div class="top"><span class="tag">${xmas?'Jose the Feliz Navidog':'How it goes'}</span>${pauseBtn}</div><div class="spot"></div><h1 class="big">${row[2]}</h1><ol class="how">${HOW[G.mode](G.players.length).map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol><button class="go press" data-ok><span>Let’s play</span></button>`,(el,done)=>{ a.leap(xmas?-.52:0,0,{t:.6,up:.9,then:()=>{ Sound.play('land'); a.happy(); }}); onTap($('[data-ok]',el),()=>done());
+      if(xmas) explain(el); },{spot:{tall:2.6,wide:xmas?2.7:2,set:'shop'},back:!G.turn});
   }
 
   /* ------------------------------------------------------------------ act it, hum it, say it */
@@ -272,7 +272,7 @@ export function makeParty(K){
     lead(){ const t=this.first(); return t.length===1?t[0]:null; }
     scores(p){ return K.tally(this.players.map(x=>({id:x.id,name:x.name,n:x.coats,c:castById[x.id].c,on:castById[x.id].on,me:x===p})),0); }
     async play(){
-      if(!this.told){ await how(this); this.told=true; } await GAMES[this.mode](this); store.del('game');
+      if(!this.told){ if(await how(this)===BACK){ store.del('game'); return BACK; } this.told=true; } await GAMES[this.mode](this); store.del('game');
       let W=this.first(), quick=false; if(this.mode==='who'&&W.length>1){ const least=Math.min(...W.map(p=>p.asked||0)), Q=W.filter(p=>(p.asked||0)===least); quick=Q.length<W.length; W=Q; } const top=Math.max(1,...this.players.map(p=>p.coats)); this.players.forEach(p=>p.goal=top); if(this.mode==='mix') this.players.forEach(p=>delete p.tone); this.winners=W.length?W:this.players;
       return finale(this,{say:!W.length?'Not a drop of paint between you. Have a crown each.':W.length>1?'Dead level, so there’s a crown each.':quick?'Level on paint, but needed the fewest questions.':SAY_IT[this.mode]});
     }
