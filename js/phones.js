@@ -15,7 +15,7 @@ export function makePhones(K){
   let R=null, me=null, mine=null, folk=new Map(), card=null, wake=null;
   const sayAnd=a=>list(a.map(p=>p.name)), toneOf=s=>s.t?toneBy(s.t):castById[s.c[0]], paintMe=o=>wash(mine.k==='tv'?(R?.leaderOnTop||'vi'):mine.t?toneBy(mine.t):mine.c[0],o);
   const awake=async()=>{ try{ wake=await navigator.wakeLock?.request('screen'); }catch{} };
-  document.addEventListener('visibilitychange',()=>{ if(!R) return; R.nap(me,mine,document.hidden); if(!document.hidden) awake(); }); addEventListener('pagehide',()=>R?.nap(me,mine,true));
+  document.addEventListener('visibilitychange',()=>{ if(!R||!mine) return; R.nap(me,mine,document.hidden); if(!document.hidden) awake(); }); addEventListener('pagehide',()=>{ if(mine) R?.nap(me,mine,true); });
 
   // everyone in the room as the stage sees them, the same person each time
   const cast=(sides,s)=>sides.map(x=>{ let p=folk.get(x.pid); if(!p) folk.set(x.pid,p={pid:x.pid}); Object.assign(p,{id:x.c?.[0],name:x.n,tone:x.t?toneBy(x.t):null,coats:s?.pts?.[x.pid]||0,goal:s?.goal||5,side:x}); return p; });
@@ -45,10 +45,13 @@ export function makePhones(K){
       const v=await screen('wide lineup',`<h1 class="big">Who else is on<br>this phone?</h1><div class="spot"></div>${roll(P)}<button class="alt glass press" data-v="add"><span>Add another of us</span></button><button class="go press" data-v="ok" ${P.length<2?'disabled':''}><span>That’s our team</span></button>`,(el,done)=>$$('[data-v]',el).forEach(b=>onTap(b,()=>done(b.dataset.v))),{spot}); if(v==='ok') break; }
     const t=await pickPaint(P,5,taken,'Pick your<br>team’s paint'), tone=toneBy(t); return {k:'team',n:tone.name,the:tone.the,c:P.map(p=>p.id),m:P.map(p=>p.name),t};
   }
-  async function whoIsHere(code,sides){
+  async function whoIsHere(code,sides,r=null){
     const v=await chooseMode(WHO,code?`Joining ${split(code).say}.<br>Who’s on this phone?`:'Who’s on this phone?','A phone each'); if(v==='home') return v; if(v==='tv') return {k:'tv',n:'The big screen'};
     if(v==='team') return teamUp(sides.filter(s=>s.t).map(s=>s.t));
-    const others=sides.filter(s=>s.k==='one').map(s=>({id:s.c[0],name:s.n})), {id,actor}=await choosePiece(others,'Pick your piece'), name=await nameThem(id,others); stage.remove(actor); store.set('mine',[{id,name},...store.get('mine',[]).filter(m=>m.id!==id)].slice(0,8)); return {k:'one',n:name,c:[id]};
+    // a piece is ours the moment we pick it, before we've typed a name. Two at once: whoever reached the room first keeps it
+    const theirs=()=>(r?r.sides:sides).filter(s=>s.k==='one'&&s.pid!==me&&!(s.h&&s.z)).map(s=>({id:s.c[0],name:s.h?'Taken':s.n})); if(r) me=newId();
+    const hold=async id=>{ mine={k:'one',n:castById[id].name.split(' ')[0],c:[id],h:1}; await r.join(me,mine); await Promise.race([r.until(()=>r.sides.some(s=>s.pid===me)),wait(5000)]); const at=r.sides.findIndex(s=>s.pid===me), won=at>=0&&!r.sides.slice(0,at).some(s=>s.k==='one'&&s.c[0]===id&&!(s.h&&s.z)); if(!won) await r.put('p/'+me,null,1); return won; };
+    const {id,actor}=await choosePiece(theirs(),'Pick your piece',r&&{who:theirs,watch:f=>r.watch(f),hold}), name=await nameThem(id,theirs()); stage.remove(actor); store.set('mine',[{id,name},...store.get('mine',[]).filter(m=>m.id!==id)].slice(0,8)); return {k:'one',n:name,c:[id]};
   }
 
   async function phones(code,back){
@@ -56,8 +59,7 @@ export function makePhones(K){
     if(!back&&!code){ const v=await chooseMode(START,'A phone each','New game'); if(v==='home') return 'home'; if(v==='join'){ code=await askCode(); if(code==='home') return 'home'; } }
     try{
       if(back){ R=new Room(back.code); me=back.pid; mine=back.side; await R.open(); if(R.k<0){ store.del('room'); await oops('That game has finished','Everyone has left it.'); return 'home'; } if(!R.sides.some(s=>s.pid===me)) await R.join(me,mine); }
-      else if(code){ R=new Room(code); await R.open(); if(R.k<0){ await oops(`No game called ${split(code).say}`,'Check the colour and number on their screen.'); return 'home'; } mine=await whoIsHere(code,R.sides); if(mine==='home') return 'home';
-        while(mine.k==='one'&&R.sides.some(s=>s.k==='one'&&s.c[0]===mine.c[0])){ await oops('Somebody just took that one','Pick another piece.'); mine=await whoIsHere(code,R.sides); if(mine==='home') return 'home'; } me=newId(); await R.join(me,mine); }
+      else if(code){ R=new Room(code); await R.open(); if(R.k<0){ await oops(`No game called ${split(code).say}`,'Check the colour and number on their screen.'); return 'home'; } me=mine=null; const side=await whoIsHere(code,R.sides,R); if(side==='home'){ R.close(); R=null; return 'home'; } mine=side; me||=newId(); await R.join(me,mine); }
       else { mine=await whoIsHere(null,[]); if(mine==='home') return 'home'; me=newId(); const codes=Array.from({length:12},()=>pick(TONES).id+(10+Math.floor(Math.random()*90))); R=await Room.make(codes,{ph:'lobby',goal:store.get('lenv',5),host:me,f:family.mine()},me,mine); await R.open(); }
     }catch(e){ console.log('live',e.message); const r=R; R=null; r?.close(); await oops(...NONET); return 'home'; }
     if(R.s?.f) family.join(R.s.f); store.set('room',{code:R.code,pid:me,side:mine}); store.set('on',Date.now()); awake(); chip(); return run();

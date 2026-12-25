@@ -96,22 +96,27 @@ const LINES=DOTS.replace(/<circle.*<\/svg>/,'<rect x="4" y="5" width="16" height
 async function keepIt(){ if(offer){ const o=offer; offer=null; o.prompt(); return; } await sheet(`<div class="keep"><img src="icons/icon-180.png" alt=""><div><h2>Put it on your home screen</h2></div></div><ol class="how"><li><i>${saf>26?LINES:DOTS}</i><span>${saf>26?'Tap the three lines by the address.':'Tap the three dots by the address. If you can already see the arrow below, skip this.'}</span></li><li><i>${SHARE}</i><span>Tap Share.</span></li><li><i>${PLUS}</i><span>Tap View More, then Add to Home Screen, then Add.</span></li></ol><p class="lede">Open it from there once while you’re online. After that it plays anywhere.</p><button class="go press" data-ok><span>Got it</span></button>`,(el,close)=>onTap($('[data-ok]',el),()=>close(1))); }
 
 /* ------------------------------------------------------------------ who's playing */
-async function choosePiece(players,title=players.length?'Next player,<br>pick your piece':'First player,<br>pick your piece'){
-  const taken=Object.fromEntries(players.map(p=>[p.id,p.name])); let cur=pick(CAST.filter(c=>!taken[c.id])).id, actor=null;
+// live = the other phones picking at the same time: who() has what, watch(f) for a change, hold(id) to be first to it
+async function choosePiece(players,title=players.length?'Next player,<br>pick your piece':'First player,<br>pick your piece',live=null){
+  const whose=l=>Object.fromEntries(l.map(p=>[p.id,p.name])); let taken=whose(players), cur=pick(CAST.filter(c=>!taken[c.id])).id, actor=null;
   stage.clear(); await0(); function await0(){ wash(cur); }
   const show=(id,dir=1)=>{ if(actor){ const a=actor; a.leap(a.x-dir*3.2,-.3,{t:.42,up:.5,then:()=>stage.remove(a)}); } wash(id,{time:.7}); actor=stage.add(id,{x:dir*3.2,fill:.36}); const me=actor; me.leap(0,0,{t:.46,up:.7,then:()=>{ me.wave(); }}); };
   const id=await screen('pick',`<h1 class="big name">${title}</h1><div class="spot"></div><p class="lede tag" data-nm>&nbsp;</p>
-    <div class="grid pieces">${CAST.map(c=>`<button class="face press ${taken[c.id]?'gone':''}" style="--fc:${c.c}" data-id="${c.id}" ${taken[c.id]?`data-by="${esc(taken[c.id])}" disabled`:''} aria-label="${c.name}">${img(c.id)}</button>`).join('')}<button class="any glass press" data-any><span>Surprise me</span></button></div>
+    <div class="grid pieces">${CAST.map(c=>`<button class="face press" style="--fc:${c.c}" data-id="${c.id}" aria-label="${c.name}">${img(c.id)}</button>`).join('')}<button class="any glass press" data-any><span>Surprise me</span></button></div>
     <button class="go press" data-ok><span></span></button>`,(el,done)=>{
-      const sel=(id,dir)=>{ if(id===cur&&actor) { actor.happy(); return; } cur=id; mark(); show(id,dir); }, order=CAST.map(c=>c.id);
+      let busy=false; const sel=(id,dir)=>{ if(busy) return; if(id===cur&&actor) { actor.happy(); return; } cur=id; mark(); show(id,dir); }, order=CAST.map(c=>c.id), any=()=>pick(CAST.filter(c=>!taken[c.id]&&c.id!==cur)).id;
       const mark=()=>{ $$('.face',el).forEach(f=>f.classList.toggle('sel',f.dataset.id===cur)); $('[data-nm]',el).textContent=castById[cur].name; $('[data-ok] span:last-child',el).textContent=`I’m ${castById[cur].name.split(' ')[0]}`; };
+      const lock=()=>$$('.face',el).forEach(f=>{ const by=taken[f.dataset.id]; f.classList.toggle('gone',!!by); f.disabled=!!by; f.dataset.by=by||''; f.setAttribute('aria-label',castById[f.dataset.id].name+(by?`, ${by==='Taken'?'taken':`taken by ${by}`}`:'')); });
+      // somebody else got to the one in the middle: say who, and bring on another
+      const beaten=()=>{ const by=taken[cur]&&taken[cur]!=='Taken'?taken[cur]:'Somebody', was=castById[cur].name.split(' ')[0]; busy=false; Sound.play('wrong'); sel(any(),1); $('[data-nm]',el).textContent=`${by} just took ${was}`; };
+      if(live){ const off=live.watch(()=>{ if(!el.isConnected) return off(); taken=whose(live.who()); lock(); if(taken[cur]&&!busy) beaten(); }); }
       $$('.face',el).forEach(f=>onTap(f,()=>sel(f.dataset.id,order.indexOf(f.dataset.id)>=order.indexOf(cur)?1:-1)));
-      onTap($('[data-any]',el),()=>sel(pick(CAST.filter(c=>!taken[c.id]&&c.id!==cur)).id,1));
-      onTap($('[data-ok]',el),()=>{ Sound.play('chosen'); actor.spin(1); setTimeout(()=>done(cur),900); });
+      onTap($('[data-any]',el),()=>sel(any(),1));
+      onTap($('[data-ok]',el),async()=>{ if(busy) return; busy=true; Sound.play('chosen'); actor.spin(1); const held=live?live.hold(cur).catch(()=>null):true; await wait(900); const ok=await held; if(!el.isConnected) return; if(ok===false){ taken=whose(live.who()); lock(); return beaten(); } done(ok?cur:null); });
       swipe($('.spot',el),d=>{ const free=order.filter(i=>!taken[i]); sel(free[(free.indexOf(cur)+d+free.length)%free.length],d); }, ()=>{ Sound.play('wood'); actor&&actor.happy(); });
-      mark(); show(cur,1);
+      lock(); mark(); show(cur,1);
     },{spot:{tall:2.62,wide:2.1,set:'shop'}});
-  return {id,actor};
+  if(!id) throw new Error('offline'); return {id,actor};
 }
 function swipe(el,f,tap){ let x0=null; el.style.touchAction='none'; el.addEventListener('pointerdown',e=>{ x0=e.clientX; }); el.addEventListener('pointerup',e=>{ if(x0==null) return; const d=e.clientX-x0; x0=null; Math.abs(d)>34?f(d<0?1:-1):tap&&tap(); }); }
 
@@ -369,7 +374,7 @@ async function board(day,mine,view='today'){
   family.sync(4000).then(n=>{ if(n&&$('.board')) $('.board').dispatchEvent(new Event('fresh')); });
   while(true){
     const list=five.list(day), tot=five.soFar(), all=view==='all'&&five.days()>1, L=(all?tot:list).slice(0,8), top=all?L[0].points:score(L[0]), ps=L.map(e=>({id:e.id,name:e.name,e})), won=L.length>1&&top>0;
-    const spot=lineUp(ps,{fills:L.map(e=>all?e.points/(e.days*5):score(e)/5),under:46}); wash(L[0].id); if(won) after(ps[0].actor,700,a=>{ stage.crownOn(a); Sound.play('crown'); a.happy(); }); else after(ps[0].actor,500,a=>score(L[0])>2?a.cheer():a.wave());
+    const spot=lineUp(ps,{fills:L.map(e=>all?e.points/(e.days*5):score(e)/5),under:46}); wash(L[0].id); if(won) after(ps[0].actor,700,a=>{ stage.crownOn(a); Sound.play('crown'); a.happy(); }); else after(ps[0].actor,500,a=>score(L[0])>2?a.cheer():a.sad());
     const v=await screen('wide board',`<div class="top"><span class="tag">${five.name(day)}</span>${closeBtn}</div><h1 class="big">${L.length>1?(all?`${esc(L[0].name)} leads so far`:won?`${esc(L[0].name)} is in front`:'Nobody’s in front'):`${esc(L[0].name)} got ${score(L[0])} out of 5`}</h1><div class="spot"></div>${roll(ps,p=>all?`<small>${p.e.points} point${p.e.points===1?'':'s'}</small>`:`<small>${score(p.e)} in ${p.e.time<60?p.e.time+' s':Math.floor(p.e.time/60)+':'+String(p.e.time%60).padStart(2,'0')}</small>`)}
       ${five.days()>1?`<div class="seg glass" style="--n:2;--at:${all?1:0}"><span class="thumb"></span><button class="press" data-v="today" aria-pressed="${!all}">${tk}<span>Today</span></button><button class="press" data-v="all" aria-pressed="${all}">${tk}<span>So far</span></button></div>`:''}
       ${all||!mine[0]?'':`<div class="week" style="--fc:${castById[mine[0].id].c};--fo:${castById[mine[0].id].on}"><b>${days(five.run(mine[0],day))}</b><span>${five.week(mine[0],day).map(d=>`<i class="${d.on?'on':''}${d.now?' now':''}${d.later?' later':''}">${d.l}</i>`).join('')}</span></div>`}

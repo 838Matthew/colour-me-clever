@@ -192,6 +192,8 @@ h1,h2{font-weight:800;letter-spacing:-.012em;line-height:.96;text-wrap:balance}
 .face.sel{box-shadow:0 0 0 3px var(--c),0 0 0 7px var(--on),0 12px 20px -6px rgb(var(--shade)/.9);z-index:2;transform:scale(1.07)}
 .face.gone{filter:saturate(.12) brightness(.82);opacity:.62;pointer-events:none}
 .face.gone::after{content:"";position:absolute;right:3px;bottom:3px;width:44%;aspect-ratio:1;border-radius:50%;background:#fff url(img/tick.svg) center/74% no-repeat}
+.pick .face.gone{filter:none;opacity:1;background:#8B8580}.pick .face.gone img{filter:saturate(.1);opacity:.5}
+.pick .face.gone::after{content:attr(data-by);left:0;right:0;bottom:13%;width:auto;aspect-ratio:auto;padding:2px 1px 3px;border-radius:0;background:#fff;color:#1E1712;font-weight:750;font-size:clamp(10.5px,2.7vw,13px);line-height:1.1;letter-spacing:-.005em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* names */
 .field{position:relative;display:block;width:100%;min-height:74px;border-radius:26px;padding:0 24px;font:800 34px/74px "Funnel",sans-serif;letter-spacing:-.012em;color:var(--on);border:0;outline:0;text-align:center;-webkit-user-select:text;user-select:text;appearance:none}

@@ -32,7 +32,8 @@ export class Room{
   watch(f){ this.subs.add(f); return ()=>this.subs.delete(f); }
   until(test){ return new Promise(ok=>{ const f=()=>{ if(test(this)){ this.subs.delete(f); ok(); } }; this.subs.add(f); f(); }); }
 
-  get playing(){ return this.sides.filter(s=>s.k!=='tv'); }
+  // h = holding a piece, still typing a name
+  get playing(){ return this.sides.filter(s=>s.k!=='tv'&&!s.h); }
   get screens(){ return this.sides.filter(s=>s.k==='tv'); }
   // whose button is it? whoever started the game, or if they've gone, whoever has been here longest. A big screen shares it with the first phone
   leads(pid){ const host=this.sides.find(s=>s.pid===this.s?.host&&!s.z); return host?.pid===pid&&host.k==='tv'||(this.leader||this.sides[0])?.pid===pid&&(!host||host.k==='tv'||host.pid===pid); }
@@ -42,7 +43,7 @@ export class Room{
   step(state){ const k=this.k; return this.put('s',{k:k+1,j:JSON.stringify(state)}).catch(()=>false); }
   // a phone that's been put down or closed says so on its way out, and says when it's back, so nobody sits waiting for it
   nap(pid,side,z){ const at=this.tree?.p?.[pid]?.at; if(typeof at!=='number') return; fetch(this.url('p/'+pid,'print=silent'),{method:'PUT',keepalive:true,body:JSON.stringify({at,j:JSON.stringify({...side,z:z?1:0,w:this.k})})}).catch(()=>{}); }
-  join(pid,side){ return this.put('p/'+pid,{at:{'.sv':'timestamp'},j:JSON.stringify(side)}); }
+  join(pid,side){ return this.put('p/'+pid,{at:this.tree?.p?.[pid]?.at??{'.sv':'timestamp'},j:JSON.stringify(side)}); }
   close(){ this.shut=true; this.es?.close(); clearInterval(this.beat); document.removeEventListener('visibilitychange',this.wake); removeEventListener('online',this.wake); removeEventListener('pageshow',this.wake); this.subs.clear(); }
   leave(pid){ const last=this.sides?.length<=1; this.close(); return this.put(last?'':'p/'+pid,null,1).catch(()=>{}); }
 }
