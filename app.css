@@ -142,9 +142,9 @@ h1,h2{font-weight:800;letter-spacing:-.012em;line-height:.96;text-wrap:balance}
 .subj.card .col{flex:none;width:min(112px,27vw);display:grid;place-items:center;background:radial-gradient(110% 100% at 40% 15%,color-mix(in srgb,var(--k),#fff 26%),var(--k) 62%,color-mix(in srgb,var(--k),#000 12%))}
 .subj.card .col img{width:min(86px,21vw,11.8vh);height:auto;aspect-ratio:1;margin:0;filter:drop-shadow(0 6px 6px rgb(0 0 0/.28))}
 .subj.card .col .face{background:none;box-shadow:none;overflow:visible;width:min(78px,19vw,11vh);height:min(78px,19vw,11vh)}
-.subj.card>span:not(.col){align-self:center;padding:10px 0 10px 18px;text-align:left}
+.subj.card>span:not(.col){align-self:center;flex:1 1 0;min-width:0;padding:10px 0 10px 18px;text-align:left}
 .subj.card small{opacity:1;color:#5B5148}
-.subj.card em{align-self:center;color:var(--k)}
+.subj.card em{align-self:center;flex:none;margin-left:10px;color:var(--k)}
 .subj.card.down{background:#FFF6E6}
 .subj.card:disabled{opacity:.5}
 
@@ -249,7 +249,7 @@ h1,h2{font-weight:800;letter-spacing:-.012em;line-height:.96;text-wrap:balance}
 
 /* everyone at once */
 .party .answers .ans{min-height:56px}
-.ask-row{gap:var(--gap)}.ask-row>.alt{flex:0 0 34%}.ask-row>.go{width:auto}.tools .ask-row .go{min-height:66px}.tools .row[hidden]{display:none}
+.ask-row{gap:var(--gap)}.ask-row>.alt{flex:0 0 34%;padding-inline:12px;white-space:nowrap}.ask-row>.go{width:auto}.tools .ask-row .go{min-height:66px}.tools .row[hidden]{display:none}
 .count{position:absolute!important;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5;animation:none!important}.count[hidden]{display:none}
 .count b{font-weight:800;font-size:min(62vw,46vh);letter-spacing:-.012em;line-height:.8;animation:beat .7s var(--spring) both;text-shadow:0 0 14px var(--c),0 0 34px var(--c),0 0 60px var(--c)}.count b.up{font-size:min(23vw,130px);letter-spacing:-.012em;line-height:.9;text-align:center}
 @keyframes beat{from{opacity:0;transform:scale(1.7)}30%{opacity:1}}
@@ -550,3 +550,11 @@ h1.code{font-size:clamp(31px,8.9vw,58px);line-height:.95;margin:8px 0 13px}h1.co
 .shouted.tight .story .lede{font-size:15.5px}.shouted.tight .story{padding:10px 14px}.shouted.tight .gotit{font-size:16px;margin:0}
 .shouted.tight .spot{min-height:64px}
 .shouted.tight .guessers{flex-wrap:nowrap;gap:0 5px}.shouted.tight .guessers button{flex:1 1 0;min-width:0;max-width:54px;font-size:12.5px}
+/* a sideways screen: scenery stays behind the acting and fades out before the words */
+@media (min-width:760px) and (min-aspect-ratio:1/1){ .screen.acting:not(.wide){background:linear-gradient(90deg,transparent 31%,color-mix(in srgb,var(--c) 82%,transparent) 50%)} }
+/* the big buttons and the Yes and No, to be read from a sofa */
+@media (min-width:760px) and (min-aspect-ratio:1/1){ .bigscreen .screen .go,.bigscreen .screen .tools .alt,.bigscreen .screen .row>.alt{min-height:clamp(58px,7.8vh,108px);border-radius:60px;font-size:clamp(24px,2vw,42px)} .bigscreen .screen.shouted.wide .story{margin-bottom:0} .bigscreen .screen.shouted.wide .verdict{margin:3vh 0 auto;justify-content:center;gap:1.4vw} .bigscreen .screen.shouted.wide .verdict p{flex:none;font-size:clamp(26px,2.8vw,58px)} .bigscreen .screen.shouted.wide .rebus.small{--w:min(13vw,25vh)!important;gap:2vw} .bigscreen .screen.shouted.wide h1.big{font-size:clamp(44px,5.4vw,112px)} .bigscreen .screen .verdict .press{min-height:clamp(54px,7.4vh,100px);min-width:10vw;font-size:clamp(23px,2vw,42px)} }
+/* a full-size TV: names, corner buttons and the square to scan grow with it */
+@media (min-width:1500px) and (min-aspect-ratio:1/1){ .bigscreen .names b,.bigscreen .names small{font-size:clamp(22px,1.75vw,40px)} .bigscreen .screen .top .round{width:3.4vw;height:3.4vw} .bigscreen .screen .top .round svg{width:46%;height:46%} .bigscreen .screen .story .lede{font-size:clamp(24px,2.1vw,46px)} .screen.lobby.tv .qr{width:min(19vw,34vh)} .screen.lobby.tv .names b,.screen.lobby.tv .names small{font-size:clamp(22px,1.75vw,40px)} .screen.lobby.tv .top .round{width:3.4vw;height:3.4vw} }
+.shout.linked:not(.choosing)>.clue{display:block}
+@media (min-width:760px) and (min-aspect-ratio:1/1){ .bigscreen .shout:not(.wide)>.clue{text-align:left} }

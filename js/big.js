@@ -22,10 +22,11 @@ export function makeBig(K){
     async watch(el){ const say=b=>{ const s=$('span:last-child',b)||b; return (s.firstChild?.nodeType===3?s.firstChild.textContent:s.textContent).trim(); }; let label=null, k=-1; await wait(420);
       while(this.on&&here(el)){ if(el.dataset.linked){ label=null; await wait(150); continue; } const b=$$('.go',el).find(b=>!b.disabled&&!b.hidden&&b.offsetWidth&&getComputedStyle(b).visibility!=='hidden'), t=b?say(b):''; if(t!==label){ label=t; k=await this.send(t?{pad:'next',label:t}:{pad:'look'}); continue; }
         if(t&&this.r.k===k&&Object.values(this.r.got).some(a=>a.i===1)){ b.click(); label=null; await wait(600); } await wait(90); } }
-    // the same small job for several phones. Done when everybody who's awake has done it, or time's up
-    async collect(el,st,who,secs,each=()=>{}){ el.dataset.linked=1; const k=await this.send({...st,open:who.map(p=>p.pid),secs}), t0=performance.now(), in_=new Set(), bar=$('.clock i',el); let ticked=6;
+    // the same small job for several phones. Done when everybody who's awake has done it, or time's up. A phone that let the last clock run out (lost, or put down) only gets a few seconds once the others are in
+    async collect(el,st,who,secs,each=()=>{}){ el.dataset.linked=1; const k=await this.send({...st,open:who.map(p=>p.pid),secs}), t0=performance.now(), in_=new Set(), bar=$('.clock i',el); let ticked=6, alone=0;
       while(this.on&&here(el)){ const left=secs-(performance.now()-t0)/1000, got=this.r.k===k?this.r.got:{}; if(bar){ bar.style.transform=`scaleX(${clamp(left/secs,0,1)})`; bar.parentNode.classList.toggle('low',left<8); } if(left<ticked-1&&left>0){ ticked--; Sound.note(-5,.35); } who.forEach(p=>{ if(got[p.pid]&&!in_.has(p.pid)){ in_.add(p.pid); Sound.note([0,4,7,12,14,16,19,24][in_.size-1]||0,.5); each(p); } });
-        if(left<=0||in_.size&&who.every(p=>got[p.pid]||!this.up(p))) return Object.fromEntries(who.filter(p=>got[p.pid]).map(p=>[p.pid,got[p.pid].i])); await wait(90); } return {}; }
+        who.forEach(p=>{ if(got[p.pid]) p.missed=false; }); const slow=who.filter(p=>!got[p.pid]&&this.up(p)); if(slow.length&&in_.size&&slow.every(p=>p.missed)) alone=alone||performance.now(); else alone=0;
+        if(left<=0||in_.size&&!slow.length||alone&&performance.now()-alone>7000){ slow.forEach(p=>p.missed=true); return Object.fromEntries(who.filter(p=>got[p.pid]).map(p=>[p.pid,got[p.pid].i])); } await wait(90); } return {}; }
     // everybody hears their own buzzer once before it matters, on their phone and out of the TV
     async meet(){ const P=this.G.players, spot=lineUp(P,{under:64,set:'shop'}); wash(P[0].tone||P[0].id);
       await screen('wide table meet',`<div class="top"><span class="tag">Before we start</span>${pauseBtn}</div><h1 class="big">Everybody, hit your buzzer</h1><div class="spot"></div>${roll(P,()=>'<small></small>')}`,(el,done)=>{ const n=$$('.names>div',el); this.collect(el,{pad:'try'},P,40,p=>{ const i=P.indexOf(p); Sound.buzz(p.buzz); $('small',n[i]).textContent=BUZZERS[p.buzz][0].replace(/^The (.)/,(m,c)=>c.toUpperCase()); p.actor?.jump(2.8); }).then(async()=>{ await wait(1900); done(); }); },{spot}); }
@@ -49,7 +50,7 @@ export function makeBig(K){
     document.body.classList.add('bigscreen'); let v='home'; const keep=store.get('game',null);
     try{ for(;;){
       const saved=store.get('bigshow',null), same=saved&&saved.code===r.code&&saved.g; let G=same?oldShow({...saved.g,players:players(r,saved.g.players.map(p=>({...p,tone:p.t?toneBy(p.t):undefined})))}):freshShow(players(r));
-      const L=G.link=new Link(r,me,G); L.f=r.s?.f; G.told=true; G.save=()=>store.set('bigshow',{code:r.code,g:{mode:'show',len:G.len,turn:G.turn,told:true,log:[],show:G.show,headed:G.headed,players:G.players.map(({actor,tone,was,...p})=>p)}}); G.late=()=>{ G.players=players(r,G.players); };
+      const L=G.link=new Link(r,me,G); L.f=r.s?.f; G.told=true; G.save=()=>store.set('bigshow',{code:r.code,g:{mode:'show',len:G.len,turn:G.turn,told:true,log:[],show:G.show,headed:G.headed,players:G.players.map(({actor,tone,was,missed,...p})=>p)}}); G.late=()=>{ G.players=players(r,G.players); };
       if(!same) await L.meet(); const out=await G.play(); L.end(); store.del('bigshow'); if(keep) store.set('game',keep);
       if(out==='again') continue; if(typeof out==='symbol'){ await r.step({ph:'lobby',big:1,f:r.s?.f,goal:5,host:me}); v='moved'; } break; }
     }finally{ document.body.classList.remove('bigscreen'); onScreen(null); }

@@ -173,7 +173,7 @@ function lineUp(players,{fills,under:low=30,set,keep}={}){
     stage.board(back?+(P.gap*(P.m-1)+1.75).toFixed(2):0,lift);
     players.forEach((p,i)=>{ const up=i<back, k=up?i:i-back, m=up?back:n-back, x=(k-(m-1)/2)*P.gap, y=up?lift:0, a=p.actor, here=a.root.visible; a.root.visible=true; if(p===fresh&&p.hop){ p.hop=0; a.rest(); a.floor=y; Sound.play('leap'); a.leap(x,0,{t:.62,up:1.15,to:y,then:()=>{ Sound.play('land'); a.happy(); }}); } else if(keep&&!here&&fresh&&fresh!==p){ const s=x<0||x===0&&i%2?-1:1; a.x=s*(W/2/P.u+1.1)+x*.5; a.floor=a.y=y; a.leap(x,0,{t:.5+Math.abs(x)*.04,up:.55,to:y,then:()=>a.idle('happy')}); } else if(keep&&!here){ a.x=x; a.floor=y; a.y=y+3.2; a.air=true; } else if(keep){ if(Math.abs((a.path?a.path.x1:a.x)-x)>.01||a.floor!==y){ a.floor=y; a.leap(x,0,{t:.42,up:.35,to:y,arms:1.2,then:()=>a.idle('happy')}); } } else { a.x=x; if(!a.air||a.floor!==y){ a.floor=y; a.y=y; } } const t=tags[i]; if(t){ t.style.left=r.left+r.width/2+x*P.u+'px'; t.style.top=foot-y*P.u+(up?.13*P.u+3:9)+'px'; t.style.width=P.gap*P.u-6+'px'; const b=t.querySelector('b'); if(b){ b.style.fontSize=''; let s=parseFloat(getComputedStyle(b).fontSize); while(b.scrollWidth>b.clientWidth+1&&s>12){ s-=1; b.style.fontSize=s+'px'; } } } });
     stage.frame({u:P.u,foot,cx:r.left+r.width/2,x:0,now});
-    if(set==='shop'){ const half=(P.m-1)/2*P.gap+.95, edge=r.right>innerWidth*.8?innerWidth:r.right, side=innerWidth>innerHeight&&edge-(r.left+r.width/2+(half+.95)*P.u)>8; stage.tree({cols:players.map(p=>(p.tone||castById[p.id]).c),...(side?{x:half+.22,z:-1.6,top:16,max:1.1,over:0}:{x:0,z:-1.7,top:Math.max(r.top+10,innerHeight>innerWidth?innerHeight*.2:0),over:P.rows===2?lift+2.5:2.6})}); } } }; }
+    if(set==='shop'){ const half=(P.m-1)/2*P.gap+.95, edge=r.right>innerWidth*.8?innerWidth:r.right, side=innerWidth>innerHeight&&edge-(r.left+r.width/2+(half+.95)*P.u)>8; let past=0; if(side){ const h=$('h1',screenEl), c=r.left+r.width/2, g=document.createRange(); if(h){ g.selectNodeContents(h); past=Math.min((innerWidth-16-c)/P.u-.95,(g.getBoundingClientRect().right-c)/P.u+1.05); } } /* clear of the end of the heading */ stage.tree({cols:players.map(p=>(p.tone||castById[p.id]).c),...(side?{x:Math.max(half+.22,past),z:-1.6,top:16,max:1.1,over:0}:{x:0,z:-1.7,top:Math.max(r.top+10,innerHeight>innerWidth?innerHeight*.2:0),over:P.rows===2?lift+2.5:2.6})}); } } }; }
 
 // the ways to play
 async function chooseMode(list,title,tag,back=false){
@@ -219,13 +219,13 @@ async function gather(mode,players=[],same=false){
 
 /* ------------------------------------------------------------------ questions: a bag you draw from, and nothing comes back until the bag is empty */
 const Bag={ used:new Set(store.get('used',[])),
-  // Christmas questions when the switch is on, ordinary ones when it isn't. One of Today's five stays out of the quiz until its day is over
+  // With the Christmas switch on, about half the questions are Christmas ones; off, none of them are. One of Today's five stays out of the quiz until its day is over
   pool(c,xm=yule.on){ const now=five.today(), dull=new Set(store.get('dull',[])), all=BANK.filter(q=>q.c===c&&(xm?q.x:!q.d)&&!(DUE[q.id]>=now&&DUE[q.id]<now+4)), left=all.filter(q=>!dull.has(q.id)); return left.length||xm?left:all; },
   fresh(c,xm){ return this.pool(c,xm).filter(q=>!this.used.has(q.id)); },
   // how hard the next one should be, 1 to 4. Mostly things that people know, with an odd one to guess at here and there: never two of those running, and always one they'll know after one that beat everybody. `far` is how far on the game is, 0 to 1
   last:1, beaten:false,
   next(far=0,kind=1){ const r=Math.random(); if(kind===2) return this.beaten&&this.last>2||this.last>3?2:r<.35?2:r<.85?3:4; return !this.beaten&&this.last<2&&r<[.12,.34][kind]+far*.2?2:1; },
-  draw(c,l){ let from=this.fresh(c); if(yule.on&&!from.some(q=>q.l===l)) from=this.fresh(c,false); if(!from.length){ from=this.pool(c,false); from.forEach(q=>this.used.delete(q.id)); }
+  draw(c,l){ let xm=yule.on&&Math.random()<.5, from=this.fresh(c,xm); if(yule.on&&!from.some(q=>q.l===l)) from=this.fresh(c,!xm); if(!from.length){ from=this.pool(c,false); from.forEach(q=>this.used.delete(q.id)); }
     const best=Math.min(...from.map(q=>Math.abs(q.l-l)*2+(q.l>l?1:0))), q=pick(from.filter(q=>Math.abs(q.l-l)*2+(q.l>l?1:0)===best)); this.used.add(q.id); store.set('used',[...this.used]); this.last=q.l; this.beaten=false; return q; },
   has(c,l){ return this.fresh(c).some(q=>q.l===l)||yule.on&&this.fresh(c,false).some(q=>q.l===l); } };
 const subs=new Subjects(store);
