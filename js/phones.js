@@ -1,0 +1,145 @@
+// A phone each: the same question lands on every phone at once. A phone can be one person, a whole team, or nobody at all: just the big screen.
+import { Room, Rules, live, newId } from './live.js';
+import { HOME } from './live-config.js';
+import { BANK } from './bank.js';
+import { TONES } from './teams.js';
+import { CAST } from './cast.js';
+import { encode } from '../vendor/uqr.js';
+const byId=Object.fromEntries(BANK.map(q=>[q.id,q])), toneBy=id=>TONES.find(t=>t.id===id), SECS={one:35,team:60};
+const HUE={red:'Red',orange:'Orange',gold:'Gold',yellow:'Yellow',green:'Green',blue:'Blue',purple:'Purple',pink:'Pink',silver:'Silver',black:'Black'};
+const split=code=>{ const m=/^([a-z]+)(\d\d)$/.exec(code||''); return m&&HUE[m[1]]?{hue:m[1],n:m[2],say:`${HUE[m[1]]} ${m[2]}`,tone:toneBy(m[1])}:null; };
+export { live, split };
+
+export function makePhones(K){
+  const {$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,setSpot,onTap,sheet,points,tally,wash,img,castById,pauseBtn,closeBtn,Bag,SUBJECTS,subs,fit,when,choosePiece,nameThem,chooseMode,lineUp,roll,room:potRoom,pickPaint,paintRight,finale,sizeQ,tk,bump,copy,haptic,list,family}=K;
+  let R=null, me=null, mine=null, folk=new Map(), card=null, wake=null;
+  const sayAnd=a=>list(a.map(p=>p.name)), toneOf=s=>s.t?toneBy(s.t):castById[s.c[0]], paintMe=o=>wash(mine.k==='tv'?(R?.leaderOnTop||'vi'):mine.t?toneBy(mine.t):mine.c[0],o);
+  const awake=async()=>{ try{ wake=await navigator.wakeLock?.request('screen'); }catch{} };
+  document.addEventListener('visibilitychange',()=>{ if(!R) return; R.nap(me,mine,document.hidden); if(!document.hidden) awake(); }); addEventListener('pagehide',()=>R?.nap(me,mine,true));
+
+  // everyone in the room as the stage sees them, the same person each time
+  const cast=(sides,s)=>sides.map(x=>{ let p=folk.get(x.pid); if(!p) folk.set(x.pid,p={pid:x.pid}); Object.assign(p,{id:x.c?.[0],name:x.n,tone:x.t?toneBy(x.t):null,coats:s?.pts?.[x.pid]||0,goal:s?.goal||5,side:x}); return p; });
+  const scores=(s)=>tally(cast(R.playing,s).map(p=>({id:p.tone?null:p.id,name:p.name,n:p.coats,c:(p.tone||castById[p.id]).c,on:(p.tone||castById[p.id]).on,me:p.pid===me})),s.goal);
+
+  /* ---- getting in ---- */
+  const START=[['make','earl','Start a game','Everyone else joins you.'],['join','lime','Join a game','Someone’s already started.']];
+  const WHO=[['one','lemmy','Just me','I’m playing for myself.'],['team','vi','A team of us','We’re sharing it.'],['tv','goldie','Nobody','It’s the big screen, for everybody to see.']];
+  const oops=(h,p)=>sheet(`<h2>${h}</h2><p class="lede">${p}</p><button class="go press" data-ok><span>All right</span></button>`,(el,close)=>onTap($('[data-ok]',el),()=>close(1)));
+  const NONET=['We can’t reach the others','A phone each needs the internet. Every other way to play works without it.'];
+
+  // the way in for anyone: a colour and a number. No keyboard
+  function askCode(){
+    let hue=null, n=''; const who=pick(CAST).id; stage.clear(); wash(who); let a=stage.add(who,{x:2.8,fill:0}); a.leap(0,0,{t:.55,up:.8,then:()=>{ Sound.play('land'); a.idle('happy'); }});
+    return screen('code',`<div class="top"><span class="tag">Join a game</span>${closeBtn}</div><h1 class="big" data-say aria-live="polite">What’s on<br>their screen?</h1><div class="spot"></div><div class="grid paints">${TONES.map(t=>`<button class="face paint press" style="--fc:${t.c};--fd:${t.deep}" data-t="${t.id}" aria-label="${HUE[t.id]}">${t.metal?'<i></i>':''}</button>`).join('')}</div>
+      <div class="keys">${[1,2,3,4,5,6,7,8,9,0].map(k=>`<button class="digit glass press" data-k="${k}"><span>${k}</span></button>`).join('')}</div>`,(el,done)=>{ let busy=false;
+        const show=async()=>{ $('[data-say]',el).innerHTML=hue||n?`${hue?HUE[hue]:'Which colour?'}<br>${hue||n?(n||'…').padEnd(2,'…'):''}`:'What’s on<br>their screen?'; $$('.paint',el).forEach(b=>b.classList.toggle('sel',b.dataset.t===hue)); if(!hue||n.length<2||busy) return; busy=true;
+          const r=new Room(hue+n); let ok=null; try{ ok=await r.exists(); }catch{} if(!el.isConnected) return; if(ok) return done(hue+n); busy=false; a.sad(); const was=split(hue+n).say; n=''; show(); Sound.play('wrong'); $('[data-say]',el).innerHTML=ok===null?'No internet<br>on this phone':`No game called<br>${was}`; };
+        $$('[data-t]',el).forEach(b=>onTap(b,()=>{ if(busy) return; hue=b.dataset.t; const t=toneBy(hue); wash(t,{time:.7}); stage.clear(); a=stage.add(who,{x:0,tone:t,fill:0}); a.coat(.36); a.happy(); stage.splash(0,.5,t,18); show(); })); $$('[data-k]',el).forEach(b=>onTap(b,()=>{ if(busy) return; if(n.length>1) n=''; if(!n&&b.dataset.k==='0') return; n+=b.dataset.k; Sound.note(+b.dataset.k,.5); show(); }));
+        onTap($('[data-v=home]',el),()=>done('home')); },{spot:{tall:2.7,wide:2.4,max:260,set:'shop'}});
+  }
+
+  // a whole team round one phone
+  async function teamUp(taken){
+    const P=[]; while(true){ const c=await choosePiece(P,P.length?'Next one of us,<br>pick your piece':'First one of us,<br>pick your piece'), name=await nameThem(c.id,P); P.push({id:c.id,name,coats:0,goal:5}); stage.remove(c.actor); if(P.length>=6) break;
+      const spot=lineUp(P,{fills:P.map(()=>0),under:34,set:'shop'}); P.forEach((p,i)=>setTimeout(()=>p.actor.wave(),300+i*160));
+      const v=await screen('wide lineup',`<h1 class="big">Who else is on<br>this phone?</h1><div class="spot"></div>${roll(P)}<button class="alt glass press" data-v="add"><span>Add another of us</span></button><button class="go press" data-v="ok" ${P.length<2?'disabled':''}><span>That’s our team</span></button>`,(el,done)=>$$('[data-v]',el).forEach(b=>onTap(b,()=>done(b.dataset.v))),{spot}); if(v==='ok') break; }
+    const t=await pickPaint(P,5,taken,'Pick your<br>team’s paint'), tone=toneBy(t); return {k:'team',n:tone.name,the:tone.the,c:P.map(p=>p.id),m:P.map(p=>p.name),t};
+  }
+  async function whoIsHere(code,sides){
+    const v=await chooseMode(WHO,code?`Joining ${split(code).say}.<br>Who’s on this phone?`:'Who’s on this phone?','A phone each'); if(v==='home') return v; if(v==='tv') return {k:'tv',n:'The big screen'};
+    if(v==='team') return teamUp(sides.filter(s=>s.t).map(s=>s.t));
+    const others=sides.filter(s=>s.k==='one').map(s=>({id:s.c[0],name:s.n})), {id,actor}=await choosePiece(others,'Pick your piece'), name=await nameThem(id,others); stage.remove(actor); store.set('mine',[{id,name},...store.get('mine',[]).filter(m=>m.id!==id)].slice(0,8)); return {k:'one',n:name,c:[id]};
+  }
+
+  async function phones(code,back){
+    folk.clear(); card=null; mine=null; R=null;
+    if(!back&&!code){ const v=await chooseMode(START,'A phone each','New game'); if(v==='home') return 'home'; if(v==='join'){ code=await askCode(); if(code==='home') return 'home'; } }
+    try{
+      if(back){ R=new Room(back.code); me=back.pid; mine=back.side; await R.open(); if(R.k<0){ store.del('room'); await oops('That game has finished','Everyone has left it.'); return 'home'; } if(!R.sides.some(s=>s.pid===me)) await R.join(me,mine); }
+      else if(code){ R=new Room(code); await R.open(); if(R.k<0){ await oops(`No game called ${split(code).say}`,'Check the colour and number on their screen.'); return 'home'; } mine=await whoIsHere(code,R.sides); if(mine==='home') return 'home';
+        while(mine.k==='one'&&R.sides.some(s=>s.k==='one'&&s.c[0]===mine.c[0])){ await oops('Somebody just took that one','Pick another piece.'); mine=await whoIsHere(code,R.sides); if(mine==='home') return 'home'; } me=newId(); await R.join(me,mine); }
+      else { mine=await whoIsHere(null,[]); if(mine==='home') return 'home'; me=newId(); const codes=Array.from({length:12},()=>pick(TONES).id+(10+Math.floor(Math.random()*90))); R=await Room.make(codes,{ph:'lobby',goal:store.get('lenv',5),host:me,f:family.mine()},me,mine); await R.open(); }
+    }catch(e){ console.log('live',e.message); const r=R; R=null; r?.close(); await oops(...NONET); return 'home'; }
+    if(R.s?.f) family.join(R.s.f); store.set('room',{code:R.code,pid:me,side:mine}); store.set('on',Date.now()); awake(); chip(); return run();
+  }
+  // leaving for good
+  function quit(){ const r=R; R=null; store.del('room'); $('#net')?.remove(); wake?.release?.().catch(()=>{}); wake=null; if(r) r.leave(me); }
+  // a quiet word if this phone has lost the others
+  function chip(){ const r=R; r.watch(()=>{ const lost=r.down&&Date.now()-r.down>3500; let c=$('#net'); if(lost&&!c){ c=document.createElement('div'); c.id='net'; c.innerHTML='<span>Finding the others again</span>'; document.body.append(c); } else if(!lost&&c) c.remove(); }); }
+
+  /* ---- the game: whatever step the room is on, show that ---- */
+  async function run(){
+    const r=R; while(R===r){ const k=r.k; if(k<0||!r.s){ quit(); bump(); await oops('That game has finished','Everyone has left it.'); return 'home'; }
+      const s=r.s, moved=r.until(()=>r.k!==k||R!==r).then(()=>'moved'), v=await Promise.race([show(r,s),moved]); if(v==='home'){ quit(); return 'home'; } if(v!=='moved') await moved; if(R!==r) return 'home'; bump(); }
+    return 'home';
+  }
+  function show(r,s){ if(s.ph==='lobby') return lobby(r,s); if(s.ph==='q') return question(r,s); if(s.ph==='m') return result(r,s); return ending(r,s); }
+  // draw a question. Everyone who's here is in
+  function deal(r,s){ const who=r.playing.map(p=>p.pid), tied=s.tied&&s.tied.filter(p=>who.includes(p)), pts=s.pts||{}, top=Math.max(0,...who.map(p=>(pts[p]||0)/s.goal)), lvl=tied?3:Math.min(3,Math.floor(top*3)+1), cats=s.cats?.length?s.cats:shuffle(subs.on); let q; for(let i=0;i<30;i++){ q=Bag.draw(cats[0],lvl); if(!(s.used||[]).includes(q.id)) break; }
+    let o=shuffle([0,1,2,3]); if(q.o.every(t=>/^[\d,.]+\D*$/.test(t))) o.sort((a,b)=>parseFloat(q.o[a].replace(/,/g,''))-parseFloat(q.o[b].replace(/,/g,'')));
+    return {ph:'q',f:s.f,host:s.host,goal:s.goal,n:(s.n||0)+1,q:q.id,o,who:tied?.length?tied:who,pts,tied:tied?.length?tied:null,used:[...(s.used||[]),q.id].slice(-120),cats:cats.slice(1),away:s.away||[],ak:s.ak||0}; }
+
+  const join=code=>`${HOME}?j=${code}`;
+  function qr(code,tone){ const {data,size}=encode(join(code),{ecc:'M',border:2}); let d=''; data.forEach((row,y)=>row.forEach((on,x)=>{ if(on) d+=`M${x} ${y}h1v1h-1z`; })); return `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="Scan to join ${split(code).say}"><path fill="#14100c" d="${d}"/></svg>`; }
+  function lobby(r,s){
+    const c=split(r.code), lead=()=>r.leads(me), seen=new Set(); let goal=s.goal; paintMe(); stage.clear(); folk.forEach(p=>p.actor=null);
+    const people=()=>cast(r.playing,{pts:{},goal}), names=P=>P.map(p=>`<div><b>${esc(p.name)}</b>${p.side.k==='team'?`<small>${p.side.m.length} of them</small>`:''}</div>`).join('');
+    const place=()=>lineUp(people(),{fills:people().map(()=>.36),under:46,set:'shop',keep:true});
+    return screen(mine.k==='tv'?'lobby tv':'lobby',`<div class="top"><span class="tag">A phone each</span>${closeBtn}</div><div class="invite"><div class="qr">${qr(r.code)}</div><div><p class="lede">Point another phone’s camera here, or join</p><h1 class="big code"><i style="--fc:${c.tone.c}"></i>${c.say}</h1><button class="chip glass press" data-send><span>Send the link</span></button></div></div><div class="spot"></div><div class="names"></div>
+      <div class="seg glass" style="--n:2;--at:${goal===5?0:1}"><span class="thumb"></span>${[[5,'Quick game'],[10,'Long game']].map(([n,t])=>`<button class="press" data-l="${n}" aria-pressed="${goal===n}">${tk}<span>${t}<small>First to ${n}</small></span></button>`).join('')}</div><button class="go press" data-go><span></span></button><p class="lede wait"></p>`,(el,done)=>{
+        const go=$('[data-go]',el), seg=$('.seg',el), line=$('.wait',el);
+        const fresh=()=>{ if(!el.isConnected) return; const P=people(), n=P.length+(r.screens.length?1:0), L=lead(); $('.names',el).innerHTML=names(P); setSpot(place()); P.forEach(p=>{ if(!seen.has(p.pid)){ if(seen.size) Sound.play('leap'); seen.add(p.pid); when(520,()=>{ Sound.play('land'); p.actor?.wave(); }); } });
+          go.hidden=seg.hidden=!L; line.hidden=L; go.disabled=n<2; $('span:last-child',go).textContent=n<2?'Waiting for another phone':r.screens.length?`Start with ${P.length===1?'one phone':`${P.length} phones`}`:`Start with ${P.length} phones`; line.textContent=r.leader?`${r.leader.n} will start the game when everyone’s in.`:''; };
+        const off=r.watch(()=>{ el.isConnected?fresh():off(); }); fresh();
+        $$('[data-l]',el).forEach(b=>onTap(b,()=>{ goal=+b.dataset.l; store.set('lenv',goal); seg.style.setProperty('--at',goal===5?0:1); $$('[data-l]',el).forEach(x=>x.setAttribute('aria-pressed',x===b)); }));
+        onTap(go,()=>{ Sound.play('chosen'); r.step(deal(r,{f:s.f,host:s.host,goal})); }); onTap($('[data-v=home]',el),()=>done('home'));
+        $('[data-send]',el).addEventListener('click',async()=>{ const text=`Join our quiz: ${c.say}`; if(navigator.share){ try{ await navigator.share({title:'Colour Me Clever',text,url:join(r.code)}); }catch{} } else $('[data-send] span:last-child',el).textContent=await copy(`${text}\n${join(r.code)}`)?'Copied. Paste it to them':'Couldn’t copy'; });
+      },{spot:place()});
+  }
+
+  /* ---- one question ---- */
+  function question(r,s){
+    const q=byId[s.q], tv=mine.k==='tv', inIt=s.who.includes(me), big=r.screens.length>0, k=r.k, born=performance.now(), names=new Map(r.playing.map(p=>[p.pid,p.n])); let sel=null, sent=!!r.got[me];
+    const secs=r.playing.some(p=>p.k==='team')?SECS.team:SECS.one, team=mine.k==='team'; if(q) Bag.used.add(q.id);
+    if(!q) return screen('hand',`<div class="spot"></div><h1 class="big">This phone has an older copy of the game</h1><p class="lede">Close it completely, open it again and you’ll be let straight back in.</p>`,()=>{});
+    let spot, actors; const P=cast(r.playing,s); paintMe();
+    if(tv||!inIt){ spot=lineUp(P.filter(p=>s.who.includes(p.pid)),{under:8,set:s.o&&q.c}); actors=P.map(p=>p.actor).filter(Boolean); }
+    else if(team){ const p=folk.get(me); p.crew??={tone:toneBy(mine.t),goal:s.goal,players:mine.c.map((id,i)=>({id,name:mine.m[i]}))}; p.crew.level=p.coats; spot=potRoom([p.crew],{under:10,set:q.c}); p.crew.pot.set(p.coats); actors=p.crew.players.map(x=>x.actor); }
+    else { const p=folk.get(me); stage.clear(); p.actor=stage.add(p.id,{x:2.8,fill:p.coats/p.goal}); p.actor.leap(0,0,{t:.55,up:.8,then:()=>{ Sound.play('land'); p.actor.think(); }}); actors=[p.actor]; spot={tall:2.6,wide:2.3,max:190,set:q.c}; }
+    const tiedLine=s.tied?`Just ${sayAnd(P.filter(p=>s.tied.includes(p.pid)))}. Quickest right answer wins.`:'';
+    return screen(`ask live ${tv?'tv':big?'pad':''}`,`<div class="top">${scores(s)}${pauseBtn}</div><div class="clock"><i></i></div><div class="spot"></div>${tiedLine?`<p class="lede soft">${esc(tiedLine)}</p>`:''}${big&&!tv?`<h1 class="q">${team?'What do you all say?':'What do you say?'}</h1>`:`<h1 class="q">${esc(q.q)}</h1>`}<div class="answers cascade">${s.o.map((x,i)=>tv||!inIt?`<div class="ans glass" data-i="${x}"><b>${'ABCD'[i]}</b><span>${esc(q.o[x])}</span>${tk}</div>`:`<button class="ans glass press" data-i="${x}" data-n="${i}" data-snd="pick"><b>${'ABCD'[i]}</b><span>${esc(q.o[x])}</span>${tk}</button>`).join('')}</div>
+      <div class="tools"><p class="lede note" data-wait aria-live="polite"></p><button class="go press lockin" data-lock data-snd="lock"><span>Lock it in</span></button></div>`,(el)=>{
+        sizeQ(el); const T=$('.tools',el), box=$('.answers',el), note=$('[data-wait]',el), bar=$('.clock i',el); card={el,k,q,s}; let ticked=99, marking=false;
+        const tell=()=>{ const w=Rules.waiting(r), A=w.map(p=>({name:p===me?'you':names.get(p)||'someone'})); note.textContent=!inIt&&!tv?'You’re in from the next question.':sent||tv?(w.length&&!(w.length===1&&w[0]===me)?`Waiting for ${A.length>3?`${A.length} more`:sayAnd(A)}`:'Everyone’s in'):team?'Talk it over quietly, then tap one.':s.n===1?'Tap your answer.':''; };
+        const send=i=>{ if(sent) return; sent=true; haptic(); T.classList.remove('ready'); box.classList.add('held'); $$('.ans',el).forEach(b=>b.disabled=true); actors.forEach(a=>a&&a.nervous()); const t=performance.now()-born, say=()=>{ if(r.k===k&&R===r) r.answer(me,i,t).catch(()=>setTimeout(say,1200)); }; say(); tell(); };
+        const lock=()=>{ if(sel) send(+sel.dataset.i); };
+        if(sent){ box.classList.add('held'); $$('.ans',el).forEach(b=>b.disabled=true); } else if(inIt&&!tv) $$('.ans',el).forEach(b=>onTap(b,()=>{ if(sent) return; if(sel===b) return lock(); sel=b; $$('.ans',el).forEach(x=>x.classList.toggle('sel',x===b)); box.classList.add('chosen'); T.classList.add('ready'); actors.forEach(a=>a&&a.think()); }));
+        onTap($('[data-lock]',el),lock);
+        // everybody's in, or time's up: the first phone in line works out who was right. If it's asleep, the next one does
+        const drive=()=>{ if(marking||r.k!==k) return; const w=Rules.waiting(r), late=performance.now()-born>(secs+4)*1000, any=Object.keys(r.got).length; if(!(w.length===0&&any)&&!late) return; marking=true; const line=r.sides.map(x=>x.pid), at=Math.max(0,line.indexOf(me)); setTimeout(()=>{ if(r.k===k&&R===r) r.step(Rules.mark(r)); setTimeout(()=>marking=false,2500); },(late?200:900)+at*800); };
+        const off=r.watch(()=>{ if(!el.isConnected||r.k!==k) return off(); tell(); drive(); }); tell();
+        const tick=setInterval(()=>{ if(!el.isConnected||r.k!==k||R!==r) return clearInterval(tick); const left=Math.max(0,secs-(performance.now()-born)/1000); bar.style.transform=`scaleX(${left/secs})`; bar.parentNode.classList.toggle('low',left<8); if(left<6&&Math.ceil(left)<ticked&&!sent&&inIt){ ticked=Math.ceil(left); if(ticked>0) Sound.note(-5,.35); } if(left<=0&&inIt&&!tv&&!sent) send(sel?+sel.dataset.i:-1); drive(); },200);
+      },{spot});
+  }
+
+  /* ---- who got it ---- */
+  async function result(r,s){
+    const q=byId[s.q], k=r.k; if(!q) return new Promise(()=>{});
+    if(card&&card.k===k-1&&card.el.isConnected){ // the answer fills in where they were already looking
+      const el=card.el, box=$('.answers',el), my=s.g[me], ok=my===0, p=folk.get(me), A=mine.k==='tv'?s.who.map(x=>folk.get(x)?.actor&&{a:folk.get(x).actor,ok:s.g[x]===0}).filter(Boolean):(mine.k==='team'?p.crew.players.map(x=>x.actor):[p?.actor]).filter(Boolean).map(a=>({a,ok})); $('.tools',el).style.visibility='hidden'; $('.clock',el)?.classList.add('done'); box.classList.remove('held','chosen'); Sound.play('suspense'); stage.dim(.35); await wait(900); stage.dim(0);
+      $$('.ans',el).forEach(b=>{ b.classList.remove('sel'); const i=+b.dataset.i; if(i===0) b.classList.add('right'); else if(i===my) b.classList.add('wrong','shudder'); }); const cheer=mine.k==='tv'?s.right.length>0:ok; Sound.play(cheer?'right':'wrong'); if(s.who.includes(me)||mine.k==='tv') A.forEach(x=>x.ok?x.a.happy():x.a.sad()); if(ok) haptic(); await wait(1900); }
+    card=null; const P=cast(r.playing,s), right=P.filter(p=>s.right.includes(p.pid)), w=s.w&&folk.get(s.w), T=s.tied&&P.filter(p=>s.tied.includes(p.pid));
+    right.forEach(p=>{ const g=s.gain[p.pid]; p.was=g?p.coats-g:null; }); const spot=(stage.clear(),lineUp(P,{fills:P.map(p=>(p.was??p.coats)/p.goal),under:64,set:'shop'})); if(mine.k==='tv'){ const top=[...P].sort((a,b)=>b.coats-a.coats)[0]; if(top) wash(top.tone||top.id); }
+    const head=w?`${w.name} ${w.side.k==='team'&&/s$/.test(w.name)?'have':'has'} it`:!right.length?'Nobody got that one':right.length===1&&s.solo?`${right[0].pid===me?'Only you':`Only ${right[0].name}`} knew. Two points!`:right.length===P.length?'Everyone got it':`${sayAnd(right)} got it`, lead=r.leads(me);
+    paintRight(P,right,()=>R===r&&r.k===k);
+    return screen(`wide table live ${mine.k==='tv'?'tv':''}`,`<div class="top"><span class="tag">Question ${s.n}</span>${pauseBtn}</div><h1 class="big">${esc(head)}</h1><div class="spot"></div>${roll(P,p=>points(p.was??p.coats,p.goal))}<div class="story glass"><p class="lede"><b>${esc(q.o[0])}.</b> ${esc(q.s)}</p></div><button class="go press" data-ok><span>${w?'See who won':s.tied?'On to the decider':'Next question'}</span></button><p class="lede wait"></p>`,(el)=>{
+      const go=$('[data-ok]',el), line=$('.wait',el), born=Date.now(); let gone=false; const mineNow=()=>{ if(!el.isConnected) return; const L=r.leads(me)||Date.now()-born>30000; go.hidden=!L; line.hidden=L; const h=r.leader; line.textContent=T&&!w?`${sayAnd(T)} are level, so there’s a decider.`:h?`${h.n} will move us on.`:''; }; mineNow(); const off=r.watch(()=>el.isConnected?mineNow():off()), t=setInterval(()=>el.isConnected?mineNow():clearInterval(t),3000);
+      onTap(go,()=>{ if(gone) return; gone=true; setTimeout(()=>{ gone=false; go.classList.remove('busy'); },2500); go.classList.add('busy'); r.step(w?{...s,ph:'end'}:deal(r,s)); }); },{spot});
+  }
+
+  async function ending(r,s){
+    const P=cast(r.playing,s), w=folk.get(s.w)||P[0]; card=null; if(!w) return 'home'; if(!P.includes(w)) P.push(w); P.forEach(p=>p.coats=p===w?p.goal:p.coats); const lead=r.leads(me);
+    const v=await finale({players:P,winner:w.id,who:w},{say:w.pid===me?(mine.k==='team'?'Clever from head to toe. The crown is yours.':'Clever from head to toe. The crown is yours.'):`${s.quick?'Quickest to the last one. ':''}Clever from head to toe.`,again:lead,note:lead?'':`${r.leader?r.leader.n:'They'} can start another.`}); if(v==='again'){ await r.step({ph:'lobby',f:s.f,goal:s.goal,host:r.s.host}); return 'moved'; } return v;
+  }
+  return {phones,quit,inside:()=>!!R};
+}
