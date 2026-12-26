@@ -1,5 +1,6 @@
 // Movement. Every joint is a spring, so a pose is only ever a wish and the wood catches up in its own time.
 import { Figure } from './figures.js';
+import { T } from './turning.js';
 const PI=Math.PI, G=15;
 class Spring{ constructor(v=0,k=170,c=17){ this.x=v; this.v=0; this.t=v; this.k=k; this.c=c; } step(d){ this.v+=((this.t-this.x)*this.k-this.v*this.c)*d; this.x+=this.v*d; } }
 const JOINTS={ // name: [rest, stiffness, damping]
@@ -17,13 +18,15 @@ export class Actor extends Figure{
     this.clock=nth++*1.7; this.y=0; this.vy=0; this.spinA=0; this.spinV=0; this.air=false; this.base='calm'; this.nextBlink=1+Math.random()*3; this.nextGlance=2+Math.random()*3; this.script=[]; this.topSpin=0; this.topV=0; this.energy=1;
     this.x=0; this.z=0; this.path=null; this.floor=0; this.onLand=null; this.glowT=0; this.face=0;
   }
-  reset(){ this.brave=false; this.dye(null); for(const k in JOINTS){ const j=this.j[k]; j.x=j.t=JOINTS[k][0]; j.v=0; } this.y=this.vy=this.x=this.z=this.spinA=this.spinV=this.floor=this.face=this.topV=0; this.air=false; this.path=null; this.script=[]; this.shaking=false; this.onLand=null; this.climb=null; while(this.crownSpot.children.length) this.crownSpot.remove(this.crownSpot.children[0]); this.crown=null; this.feel('calm'); }
+  // how high the top of the head is, hat and all, standing still
+  summit(){ if(!this.peak){ this.root.updateMatrixWorld(true); const b=new T.Box3(), c=this.crown; if(c) this.crownSpot.remove(c); b.setFromObject(this.root); if(c) this.crownSpot.add(c); this.peak=(b.max.y-this.root.position.y)/this.root.scale.y; } return this.peak+(this.crown?.2:0); }
+  reset(){ this.brave=this.low=false; this.clear=0; this.dye(null); for(const k in JOINTS){ const j=this.j[k]; j.x=j.t=JOINTS[k][0]; j.v=0; } this.y=this.vy=this.x=this.z=this.spinA=this.spinV=this.floor=this.face=this.topV=0; this.air=false; this.path=null; this.script=[]; this.shaking=false; this.onLand=null; this.climb=null; while(this.crownSpot.children.length) this.crownSpot.remove(this.crownSpot.children[0]); this.crown=null; this.feel('calm'); }
   set(o){ for(const k in o) this.j[k].t=o[k]; return this; }
   kick(o){ for(const k in o) this.j[k].v+=o[k]; return this; }
   rest(){ for(const k in JOINTS) if(k!=='yaw') this.j[k].t=JOINTS[k][0]; return this; }
   feel(m){ if(m==='sad'&&this.brave) m='wow'; this.base=m; this.mood(m); this.nextBlink=this.clock+1.4+Math.random()*2.5; return this; }
   run(list){ this.script=list.map(([t,f])=>[this.clock+t,f]); return this; }
-  jump(v){ this.vy=v; this.air=true; this.kick({squash:3.2}); return this; }
+  jump(v){ if(this.low) v*=.62; /* a shelf overhead */ if(this.clear) v=Math.min(v,Math.sqrt(2*G*this.clear)); /* never into the heading */ this.vy=v; this.air=true; this.kick({squash:3.2}); return this; }
   // ---- moves ----
   idle(m='calm'){ this.loop=null; return this.rest().feel(m).run([]); }
   wave(){ return this.rest().feel('happy').set({rz:2.55,re:.15,headZ:-.10}).run([[.28,()=>this.set({rz:2.15})],[.46,()=>this.set({rz:2.75})],[.64,()=>this.set({rz:2.15})],[.82,()=>this.set({rz:2.75})],[1.05,()=>this.idle('calm')]]); }
@@ -49,7 +52,7 @@ export class Actor extends Figure{
   rise(f,secs=.45){ this.climb={from:this.u.uLevel.value<0?.04:this.u.uLevel.value,to:this.levelFor(f),s:0,secs}; this.fill=f; return this; }
   topPop(){ this.kick({topY:2.4,topZ:2.0}); this.topV+=16; this.glowT=1; return this; }
   // a leap along an arc to (x,z), optionally down to a different floor
-  leap(x,z,{t=.62,up=1.5,to=0,arms=2.2,then}={}){ this.path={x0:this.x,z0:this.z,y0:this.y,x1:x,z1:z,y1:to,up,t,s:0,then}; this.air=true; this.set({legL:-.45,legR:.35,lz:arms,rz:arms,le:.05,re:.05,squash:.08}); return this; }
+  leap(x,z,{t=.62,up=1.5,to=0,arms=2.2,then}={}){ if(this.clear&&up<2) up=Math.min(up,this.clear+.1); this.path={x0:this.x,z0:this.z,y0:this.y,x1:x,z1:z,y1:to,up,t,s:0,then}; this.air=true; this.set({legL:-.45,legR:.35,lz:arms,rz:arms,le:.05,re:.05,squash:.08}); return this; }
   update(dt){
     this.clock+=dt; const c=this.clock, J=this.j;
     while(this.script.length&&this.script[0][0]<=c){ const f=this.script.shift()[1]; f(); this.script.sort((a,b)=>a[0]-b[0]); }

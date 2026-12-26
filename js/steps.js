@@ -19,12 +19,12 @@ const FOUR=[['ear','Listen to the question'],['four','Pick one of the four'],['h
 const loud=(icon,first,say='Shout out what it is')=>[[[icon,first],['shout',say],['paint','Then tap who got it']],[[icon,first],['buzz','Know it? Hit your buzzer'],['shout','Then say it out loud']]];
 export const WHAT={
   scene:['Guess the story',...loud('eye','Watch the cast act')], film:['Guess the film',...loud('eye','Watch the cast act')], acts:['Guess the saying',...loud('eye','Watch the cast act')],
-  saying:['Guess the saying',...loud('eye','Look at the pictures')], line:['Finish the line',...loud('ear','Hear how it starts','Shout out the rest')],
+  saying:['Guess the saying',...loud('eye','Look at the pictures')], line:['Say what comes next',...loud('ear','Hear how it starts','Shout out the rest')],
   tune:['Name the tune',...loud('ear','Listen to the tune','Shout early for more paint')], under:['Name the picture',...loud('eye','Watch the paint run off','Shout early for more paint')],
   pun:['Pick the punchline',[['ear','Listen to the joke'],...FOUR.slice(1)],[['ear','Listen to the joke'],...FOUR_TV.slice(1)]],
-  odd:['Spot the odd one out',[['eye','Look at all four'],['four','Find the one that doesn’t fit'],FOUR[2]],[['eye','Look at all four'],['tap','Tap the one that doesn’t fit'],FOUR_TV[2]]],
+  odd:['One doesn’t belong',[['eye','Look at all four'],['four','Find the one that doesn’t fit'],FOUR[2]],[['eye','Look at all four'],['tap','Tap the one that doesn’t fit'],FOUR_TV[2]]],
   close:['Guess the number',[['ear','Listen to the question'],['number','Everybody guesses a number'],['paint','The nearest gets the paint']],[['ear','Listen to the question'],['number','Type a guess on your phone'],['paint','The nearest gets the paint']]],
-  order:['Put four things in order',[['tap','Take turns with the phone'],['sort','Drag them into order'],['paint','Get it right for paint']],[['tap','Take turns on your phones'],['sort','Tap them in the right order'],['paint','Get it right for paint']]],
+  order:['Line up four things',[['tap','Take turns with the phone'],['sort','Drag them into order'],['paint','Get it right for paint']],[['tap','Take turns on your phones'],['sort','Tap them in the right order'],['paint','Get it right for paint']]],
   pot:['Spin for your subject',[['wheel','One of you spins the wheel'],['four','Then everybody answers'],['paint','Your own question pays double']]],
   '':['Pick the right answer',FOUR,FOUR_TV],
 };

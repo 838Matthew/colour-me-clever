@@ -52,7 +52,7 @@ export function makeParty(K){
   // three, two, one
   async function countIn(el,words,{jump=()=>{}}={}){ const c=$('.count',el); for(const [i,t] of ['3','2','1'].entries()){ while(quiet()) await wait(200); c.hidden=false; c.innerHTML=`<b>${t}</b>`; Voice.chip(['Three!','Two!','One!'][i]); Sound.note(-12+i*2,.6); haptic(); jump(); await wait(reduced?500:720); } if(words){ c.innerHTML=`<b class="up">${words}</b>`; Voice.stop(); Voice.chip(words); Sound.play('chosen'); await wait(1300); } c.hidden=true; }
   // the same three beats before a question comes up, so everybody sees it at the same moment
-  const getReady=what=>K.clocks()?screen('wide ready',`<div class="top"><span class="tag">${esc(what)}</span>${pauseBtn}</div><h1 class="big">Get ready</h1><div class="count" aria-live="assertive" hidden></div>`,async(el,done)=>{ stage.clear(); stage.dressSet(null); await wait(180); await countIn(el,''); done(); },{spot:{arrange(){}}}):null;
+  const getReady=(what,line='Get ready')=>K.clocks()?screen('wide ready',`<div class="top"><span class="tag">${esc(what)}</span>${pauseBtn}</div><h1 class="big">${esc(line)}</h1><div class="count" aria-live="assertive" hidden></div>`,async(el,done)=>{ stage.clear(); stage.dressSet(null); await wait(180); await countIn(el,''); done(); },{spot:{arrange(){}}}):null;
   // the words get as big as their card allows
   function fill(box,max,min=20){ const t=$('.words',box); if(!t) return; let s=max; t.style.fontSize=s+'px'; while(s>min&&(t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1||box.scrollHeight>box.clientHeight+1)){ s-=2; t.style.fontSize=s+'px'; } }
   const chips='<i class="chips4" aria-hidden="true"><i></i><i></i><i></i><i></i></i>', bold=s=>esc(s).replace(/\*([^*]+)\*([,.;:!?]?)/g,'<b>$1$2</b>');

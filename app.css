@@ -538,7 +538,7 @@ h1.code{font-size:clamp(31px,8.9vw,58px);line-height:.95;margin:8px 0 13px}h1.co
 @media (max-height:700px){ .rounds .big{font-size:29px} .shelf .kind{min-height:82px;padding-block:5px 6px} .rounds .three button{min-height:42px} .stake{min-height:40px}.stake>.face{width:38px;height:38px}.stake .round{width:36px;height:36px}.stakes{gap:4px}.about img{width:54px} .bets .big{font-size:26px}.bets .lede{font-size:16px} }
 /* the big picture: one big screen, a buzzer on every phone */
 .linked:not(.shout) .row,.linked .numpad,.linked .stake .round,.linked .stake [data-all],.linked.sorting [data-ok][style*="hidden"],.bigscreen .votes{display:none!important}.linked .guessers button{transition:transform .35s var(--spring),opacity .2s}.linked .spent{opacity:.34}.linked .buzzed{transform:scale(1.18);z-index:3}.linked .buzzed .face{box-shadow:0 0 0 3px var(--c),0 0 0 7px var(--on)}
-.verdict{display:flex;align-items:center;gap:14px;min-height:62px;animation:rise .4s var(--spring)}.verdict p{margin:0;flex:1 1 auto;font-weight:750;font-size:clamp(21px,2.5vw,36px);line-height:1.1;letter-spacing:-.01em}.verdict .press{flex:none;width:auto;min-height:54px;padding:0 26px;font-size:20px}
+.verdict:not(.screen){display:flex;align-items:center;gap:14px;min-height:62px;animation:rise .4s var(--spring)}.verdict:not(.screen) p{margin:0;flex:1 1 auto;font-weight:750;font-size:clamp(21px,2.5vw,36px);line-height:1.1;letter-spacing:-.01em}.verdict:not(.screen) .press{flex:none;width:auto;min-height:54px;padding:0 26px;font-size:20px}
 .bigscreen .lede{font-size:clamp(20px,2vw,32px)}.bigscreen .tag{font-size:clamp(17px,1.5vw,25px)}
 .pad .spot{touch-action:manipulation}.buzzing{touch-action:none;-webkit-user-select:none;user-select:none}.buzzing .big,.looking .big{text-align:center;text-wrap:balance}.buzzing .lede,.looking .lede{text-align:center;font-weight:650}
 .judging>.lede{margin-top:6px;font-size:20px}.judging .card-spot{flex:1 1 0;align-content:center}.judging .huge{font-size:clamp(34px,12vw,68px);line-height:1;text-wrap:balance;margin:0}.judging h2{margin:0 0 4px;font-size:25px}.judging .row>*{min-height:72px;font-size:25px}.pad .card-spot{margin-block:8px}
@@ -660,3 +660,29 @@ h1.code{font-size:clamp(31px,8.9vw,58px);line-height:.95;margin:8px 0 13px}h1.co
 @media (max-width:360px){ .layer[data-k=quiz] .say small{display:none} }
 @media (max-height:640px) and (max-aspect-ratio:1/1){ .tonight>.lede{display:none}.tonight .seg{--h:44px}.deals:has(.deal:nth-child(4)){gap:5px}.deals:has(.deal:nth-child(4)) .deal{padding-block:2px}.deals:has(.deal:nth-child(4)) .deal b{font-size:18px}.deals:has(.deal:nth-child(4)) .deal small{font-size:12.5px;line-height:1.1} .ladder h1{font-size:34px!important}.ladder .rungs:is(.n5,.n6,.n7,.n8,.n9){gap:3px}.ladder .rungs:is(.n5,.n6,.n7,.n8,.n9) .rung{min-height:30px;font-size:16px;padding-block:1px}.ladder .rungs:is(.n5,.n6,.n7,.n8,.n9) .rung b{font-size:17px}.ladder .rungs:is(.n5,.n6,.n7,.n8,.n9) .rung .face{width:25px;height:25px}.ladder .story .src{display:none}.ladder .story{padding:9px 92px 9px 16px;min-height:44px} }
 @media (min-width:760px) and (min-aspect-ratio:1/1){ .bigscreen .guess.linked .asker{font-size:clamp(28px,2.9vw,54px);line-height:1.15;font-weight:700;text-wrap:balance;opacity:1}.bigscreen .guess.linked .guessers em{font-size:clamp(28px,2.8vw,52px)} }
+
+/* the question stays up while the answer's shown */
+.ladder .asked{margin:0;text-align:center;font-weight:650;font-size:17px;line-height:1.25;opacity:.92;text-wrap:balance}.bigscreen .ladder .asked{font-size:3vh}.ladder.tight .asked{font-size:15px}@media (max-height:640px) and (max-aspect-ratio:1/1){.ladder .asked{font-size:14px;line-height:1.15}}
+
+/* the answer ladder never squashes a step: it asks for less room instead */
+.rung{flex:none}.ladder .rungs{min-height:min-content}.ladder.tighter .src{display:none}.ladder.tighter .rungs{gap:2px!important}.ladder.tighter .outcome{font-size:16px}.ladder.tight .rungs:is(.n6,.n7,.n8,.n9) .rung{min-height:31px;padding-block:1px;font-size:16px}.ladder.tight .rungs:is(.n6,.n7,.n8,.n9) .rung .face{width:26px;height:26px}.ladder.tight .rungs:is(.n6,.n7,.n8,.n9){gap:4px}.shown.tight .rung.truth{min-height:36px}.ladder.tight h1{font-size:34px!important}
+.ladder .story{flex:none}.ladder.tight .rung.won{box-shadow:0 0 0 2px var(--c),0 0 0 4px var(--on)}.ladder.tighter .story{padding-block:7px}.ladder.tighter .story .lede{font-size:14px;line-height:1.2}
+@media (min-width:760px){.ladder .asked{font-size:26px}.ladder.tight .asked{font-size:22px}.ladder.tight h1{font-size:46px!important}}
+.ladder.tight .story{padding-right:98px}
+/* putting things in order on an iPad held upright: bigger, and in the middle of the page */
+@media (min-width:700px) and (max-aspect-ratio:1/1){.sorting h1{margin-top:auto}.sorting .stack{flex:0 1 560px;max-height:560px;gap:14px}.sorting .slab{max-height:130px;font-size:32px;border-radius:32px;padding-inline:24px}.sorting .slab em{font-size:22px}.sorting .end{font-size:22px;margin:0}.sorting .go{margin-bottom:auto}}
+/* the dealt rounds fit between the switch and the buttons, however short the screen */
+@media (min-width:760px) and (min-aspect-ratio:1/1){.screen.wide.tonight>.deals{width:min(100%,1000px)!important;align-items:center}.bigscreen .screen.wide.tonight>.deals{width:min(100%,86vw)!important}.screen.wide.tonight>.lede{width:min(100%,900px)!important}
+ .tonight .deal{height:100%;max-height:min(420px,100%);align-self:center;min-width:0;justify-content:center;gap:10px}.tonight .deal img{flex:0 1 min(180px,26vh);min-height:0;width:100%;height:auto}.tonight .deal span{flex:none}}
+/* a full-size telly: buttons and scores as big as the questions */
+@media (min-width:1500px) and (min-aspect-ratio:1/1){.bigscreen .screen.wide:not(.lobby)>:is(.go,.row,.seg){width:min(100%,46vw)!important}.bigscreen .names em{font-size:30px}.bigscreen .seg button{font-size:28px;min-height:76px}}
+.bigscreen .stake em{font-size:clamp(20px,1.8vw,34px)}
+@media (min-width:760px) and (min-aspect-ratio:1/1){.bigscreen .screen.wide.shout>.rebus{--w:min(25vw,29vh)}.bigscreen .rebus.n3,.bigscreen .rebus.n4,.bigscreen .rebus.n5{--w:min(18vw,27vh)}}
+@media (min-width:1500px){.bigscreen .chip.knows,.bigscreen .knows{font-size:26px;padding:14px 28px}}
+@media (min-width:760px) and (min-aspect-ratio:1/1){.bigscreen .screen.shouted.wide .spot{position:absolute;left:0;bottom:7vh;width:17vw;height:40vh;min-height:0;margin:0}}
+
+@media (min-width:700px) and (min-height:760px){ .guess:not(.linked):not(.pad) .guessers{gap:0 16px;margin-bottom:auto}.guess:not(.linked):not(.pad) .guessers button{max-width:clamp(84px,14vh,150px);font-size:21px}.guess:not(.linked):not(.pad) .guessers .face{border-radius:28px}.guess:not(.linked):not(.pad) .asker{font-size:25px;font-weight:600} }
+@media (min-width:700px) and (max-aspect-ratio:1/1){ .guess:not(.linked):not(.pad) .guessers button{max-width:170px;font-size:25px}.guess:not(.linked):not(.pad) .guessers .face{border-radius:34px} }
+@media (min-width:700px) and (min-height:900px) and (max-aspect-ratio:1/1){ .guess:not(.linked):not(.pad) .q{font-size:clamp(44px,6.2vw,64px)!important;text-align:center;text-wrap:balance}.guess .numpad{gap:12px}.guess .numpad button{min-height:86px;font-size:34px;border-radius:28px} }
+
+.haul{height:14px;border-radius:7px;background:rgb(var(--shade,0 0 0)/.22);overflow:hidden;margin:6px 0 14px}.haul i{display:block;height:100%;width:0;border-radius:7px;background:currentColor;transition:width .3s}

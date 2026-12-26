@@ -15,9 +15,13 @@ const plain=t=>t.replace(/[“”"]/g,'').replace(/_{2,}|\u2026{2,}/g,' blank ')
 /* ---- José's recordings: jose/list.json says which file every line is in, and where in it ---- */
 const ROOT=new URL('../jose/',import.meta.url), talk=!!(window.AudioContext||window.webkitAudioContext), bare=t=>plain(t).replace(/\.$/,'');
 let said=null, byText=null, bank=[], now=null, tape=null, talking=false; const tapes=new Map();
-const list=()=>said||(said=fetch(new URL('list.json',ROOT)).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{ byText=new Map(Object.entries(d?.lines||{})); const has=d?.asks||{}; bank.forEach(q=>{ if(has[q.id]) byText.set('?'+bare(q.q),q); }); bank.has=has; if(!d) said=null; else setTimeout(()=>stock(d),9000); }));
+const list=()=>said||(said=fetch(new URL('list.json',ROOT)).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{ byText=new Map(Object.entries(d?.lines||{})); const has=d?.asks||{}; bank.forEach(q=>{ if(has[q.id]) byText.set('?'+bare(q.q),q); }); bank.has=has; if(!d) said=null; else setTimeout(()=>store.get('voice.kept',0)?haul():stock(d),9000); }));
 // his own lines are fetched quietly while there's internet, so the host never loses his voice
 let stocked=false; const stock=async d=>{ if(stocked||!navigator.serviceWorker?.controller) return; stocked=true; for(const f of new Set(Object.values(d.lines).map(l=>l[0]).filter(f=>f.startsWith('h-')))){ try{ await (await fetch(new URL(f+'.mp3',ROOT))).arrayBuffer(); }catch{ stocked=false; return; } await new Promise(r=>setTimeout(r,250)); } };
+// every recording there is, on this phone for good, so he can read the questions with no internet. Carries on where it was. tell(how many are in, out of how many)
+const files=d=>[...new Set([...Object.values(d.lines).map(l=>l[0]),...Object.keys(d.asks)])];
+let hauling=null; const haul=(tell=()=>{})=>hauling?(hauling.tell=tell,hauling):hauling=Object.assign((async()=>{ await null; try{ const d=await fetch(new URL('list.json',ROOT)).then(r=>r.json()), c=await caches.open('jose-4'), got=new Set((await c.keys()).map(r=>new URL(r.url).pathname)), all=files(d), todo=all.filter(f=>!got.has(new URL(f+'.mp3',ROOT).pathname)); let n=all.length-todo.length, bad=0; hauling.tell(n,all.length);
+  await Promise.all([1,2,3,4,5,6,7,8].map(async()=>{ while(todo.length&&bad<6){ const f=todo.shift(); try{ const r=await fetch(new URL(f+'.mp3',ROOT)); if(!r.ok) throw r.status; await r.arrayBuffer(); n++; bad=0; hauling.tell(n,all.length); }catch{ bad++; todo.push(f); await new Promise(r=>setTimeout(r,900)); } } })); if(bad) return false; store.set('voice.kept',1); return true; }catch{ return false; }finally{ hauling=null; } })(),{tell});
 // a few are kept ready to play. The browser keeps every one it has heard, so they work without internet the next time
 const fetchTape=f=>{ if(tapes.has(f)) return tapes.get(f); const p=fetch(new URL(f+'.mp3',ROOT)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&Sound.open(b)).catch(()=>null); tapes.set(f,p); p.then(b=>{ if(!b) tapes.delete(f); }); if(tapes.size>14) tapes.delete(tapes.keys().next().value); return p; };
 // where a line is: [file, from, to] in hundredths of a second
@@ -30,6 +34,7 @@ export const Voice={
   get loud(){ return store.get('ease.loud',false)&&!!S&&!!U; },
   init(o){ put=o.put; tell=o.tell; bank=o.bank||[]; this.pref=o.on; if(S&&U){ look(); S.addEventListener?.('voiceschanged',look); } if(this.on) list(); else setTimeout(list,12000); },
   any:anyOf,
+  haul, get spare(){ return this.can&&talk&&!!navigator.serviceWorker?.controller&&!store.get('voice.kept',0); }, // he could still be put on this phone for good
   knows:id=>!!bank.has?.[id], // there's a recording of this question
   get reading(){ return busy===true; }, // a question, not just a word thrown in
   // his mouth: how wide, or -1 when he isn't talking
