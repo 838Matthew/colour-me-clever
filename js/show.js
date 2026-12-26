@@ -7,7 +7,7 @@ import { whatOf, stepsOf, stepsHtml } from './steps.js';
 import { PATTER } from './patter.js';
 import { countdown, clockFace } from './timer.js';
 import { ease, needsEyes } from './ease.js';
-import { T, V3, rod, ball, place, merge } from './turning.js';
+import { hold } from './spoon.js';
 
 const LEVELS=[['Gentle','Everyone can join in'],['Mixed','A bit of everything'],['Fiendish','You did ask']];
 const MOST=6;
@@ -236,10 +236,10 @@ export function makeShow(K){
     const top=Math.max(...G.players.map(p=>p.coats)), low=[...G.players].sort((a,b)=>a.coats-b.coats); if(low.length<3) return; let L=low.filter(p=>p.coats<=low[1].coats&&p.coats<top); if(!L.length) return;
     if(L.length>1){ await screen('wide ready level',`<div class="top"><span class="tag">The wooden spoon</span>${pauseBtn}</div><h1 class="big">${esc(list(L.map(p=>p.name)))}</h1><div class="spot"></div><p class="lede">Nobody wants the spoon. Guess a number, and the nearest is safe.</p><button class="go press" data-ok><span>Fight for it</span></button>`,(el,done)=>{ shrink($('h1',el)); Sound.play('suspense'); when(900,()=>Voice.chip('spoon')); L.forEach((p,i)=>when(300+i*160,()=>p.actor?.nervous())); onTap($('[data-ok]',el),()=>done()); },{spot:lineUp(shuffle(L),{under:10,set:'shop'})});
       let blank=0; while(L.length>1&&blank<2){ await getReady('The wooden spoon'); const n=L.length, won=await close(G,{i:0,level:0},'close',L,{tag:'The wooden spoon',end:W=>n-W.length===1?'Hand over the spoon':'Next guess',say:W=>`${list(W.map(p=>p.name))} ${W.length>1||W[0].t&&/s$/.test(W[0].name)?'are':'is'} safe!`}); if(!won.length||won.length===n) blank++; else { won.forEach(p=>{ p.st=p.st||{}; p.st.safe=1; }); L=L.filter(p=>!won.includes(p)); } } }
-    stage.clear(); stage.dressSet(null); wash(L[0].id); const wood=stage.plankMat(), made=[];
+    stage.clear(); stage.dressSet(null); wash(L[0].id); G.show.spoon=L.map(p=>p.id); const made=[];
     await screen('hand opening spooned',`<div class="top"><span class="tag">The wooden spoon</span>${pauseBtn}</div><div class="spot"></div><h1 class="huge" data-fit2>${esc(list(L.map(p=>p.name)))}</h1><p class="lede">It’s yours until the next game. Look after it.</p><button class="go press" data-ok><span>Now, the silly prizes</span></button>`,(el,done)=>{ shrink($('[data-fit2]',el));
-      L.forEach((p,i)=>{ const a=stage.add(p.id,{tone:p.tone,x:(i-(L.length-1)/2)*1.4,fill:p.coats/G.full()}), g=new T.Group(), m=new T.Mesh(merge([rod(V3(0,-.12,0),V3(0,.62,0),.030,.024,16),place(ball(1,30,20),0,.80,0,0,0,0,[.155,.215,.050]),place(ball(1,24,16),0,.80,.020,0,0,0,[.118,.170,.040])]),wood); m.castShadow=true; g.add(m); g.position.y=-.30; g.rotation.x=Math.PI; a.arms[1].el.add(g); made.push(g); when(500+i*200,()=>a.oops()); when(2100+i*200,()=>a.cheer()); }); when(420,()=>Sound.play('wood')); when(900,()=>Voice.chip('spooned')); onTap($('[data-ok]',el),()=>done()); },{spot:{tall:2.9,wide:1.5+L.length*1.4,set:'shop'}});
-    made.forEach(g=>{ g.removeFromParent(); g.children[0].geometry.dispose(); }); stage.clear();
+      L.forEach((p,i)=>{ const a=stage.add(p.id,{tone:p.tone,x:(i-(L.length-1)/2)*1.4,fill:p.coats/G.full()}); made.push(hold(stage,a)); when(500+i*200,()=>a.oops()); when(2100+i*200,()=>a.cheer()); }); when(420,()=>Sound.play('wood')); when(900,()=>Voice.chip('spooned')); onTap($('[data-ok]',el),()=>done()); },{spot:{tall:2.9,wide:1.5+L.length*1.4,set:'shop'}});
+    made.forEach(f=>f()); stage.clear();
   }
   const spillsBy=el=>{ const l=el.lastElementChild; return l.offsetTop+l.offsetHeight>el.clientHeight-6; };
   const sizeQ2=(q,el)=>{ let s=Math.min(innerWidth>=760?42:34,innerWidth*.082); do{ q.style.fontSize=s+'px'; s-=1; }while(s>19&&spillsBy(el)); };

@@ -455,7 +455,7 @@ h1.code{font-size:clamp(31px,8.9vw,58px);line-height:.95;margin:8px 0 13px}h1.co
 .sofar{align-self:flex-start;max-width:100%;white-space:nowrap}.wide .sofar{align-self:center}
 @media (max-width:350px){ .seg .press{font-size:16px;gap:6px}.seg small{font-size:14px} }
 
-.win .row .alt{min-width:0;padding-inline:8px;font-size:clamp(15.5px,4.4vw,21px)}.row>.snapper{flex:0 0 clamp(54px,16vw,72px);padding:0!important}.snapper svg{display:block;width:30px;height:30px;margin:auto}
+.win .row .alt{min-width:0;padding-inline:8px;font-size:clamp(15.5px,4.4vw,21px)}.snapper svg{display:block;width:28px;height:28px;flex:none}
 .flash{position:fixed;inset:0 0 calc(var(--fill)*-1);z-index:90;background:#fff;pointer-events:none;animation:flash .6s ease-out both}@keyframes flash{0%{opacity:0}12%{opacity:.95}100%{opacity:0}}
 #sheet .card.lying{width:100%;aspect-ratio:4/3}
 .marking .crowd.n5{gap:8px}.marking .crowd.n5 button{width:min(92px,calc((100% - 32px)/5))}.marking .crowd.n5 .face{border-radius:20px}
@@ -686,3 +686,10 @@ h1.code{font-size:clamp(31px,8.9vw,58px);line-height:.95;margin:8px 0 13px}h1.co
 @media (min-width:700px) and (min-height:900px) and (max-aspect-ratio:1/1){ .guess:not(.linked):not(.pad) .q{font-size:clamp(44px,6.2vw,64px)!important;text-align:center;text-wrap:balance}.guess .numpad{gap:12px}.guess .numpad button{min-height:86px;font-size:34px;border-radius:28px} }
 
 .haul{height:14px;border-radius:7px;background:rgb(var(--shade,0 0 0)/.22);overflow:hidden;margin:6px 0 14px}.haul i{display:block;height:100%;width:0;border-radius:7px;background:currentColor;transition:width .3s}
+.win .snapper{width:100%;font-weight:750}.snapper>span:last-child{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.darebox{padding:14px 18px;border-radius:24px;display:grid;gap:10px}.darerow{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:clamp(17px,4.6vw,24px)}.darerow b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.darerow .marks{flex:none}
+.dared .lede{text-wrap:balance}
+/* the name, while the rest of it is on its way */
+#hello{position:fixed;inset:0;display:grid;place-content:center;gap:22px;font-size:clamp(32px,9.6vw,64px);font-weight:800;letter-spacing:-.02em;text-align:center}
+#hello i{justify-self:center;width:min(56vw,260px);height:14px;border-radius:7px;background:linear-gradient(90deg,#fff 50%,rgb(255 255 255/.28) 0) 100% 0/200% 100%;animation:filling 2.6s cubic-bezier(.2,.7,.3,1) both}
+@keyframes filling{to{background-position:12% 0}}

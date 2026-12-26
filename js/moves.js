@@ -35,6 +35,8 @@ export class Actor extends Figure{
     [.88,()=>{ this.set({lz:1.6,rz:1.6,squash:-.12}); }],[1.0,()=>{ this.set({lz:2.5,rz:2.5,squash:0,headZ:.12}); this.jump(3.9); }],
     [1.75,()=>this.set({lz:2.5,rz:2.5,headZ:-.10})],[2.0,()=>this.set({headZ:.08,headX:0})],[2.5,()=>this.idle('happy')]]); }
   cheer(){ return this.rest().feel('happy').set({lz:2.45,rz:2.45,le:.05,re:.05,headX:-.12}).run([[.1,()=>this.jump(3.2)],[.7,()=>this.jump(2.8)],[1.25,()=>this.set({lz:2.2,rz:2.9})],[1.5,()=>this.set({lz:2.9,rz:2.2})],[1.9,()=>this.idle('happy')]]); }
+  // holding something up for everybody to see, and rather proud of it
+  brandish(){ return this.rest().feel('happy').set({lz:2.80,le:.05,headZ:.06}).run([[.35,()=>this.set({lz:2.55})],[.6,()=>this.set({lz:2.95})],[.85,()=>this.set({lz:2.60})],[1.1,()=>this.set({lz:2.80})]]); }
   clap(n=6){ const s=[]; this.rest().feel('happy').set({lx:-1.15,rx:-1.15,lz:.05,rz:.05,le:.55,re:.55}); for(let i=0;i<n;i++){ s.push([.22+i*.24,()=>this.set({le:.95,re:.95})],[.34+i*.24,()=>this.set({le:.45,re:.45})]); } s.push([.3+n*.24,()=>this.idle('happy')]); return this.run(s); }
   // got it wrong: a gasp, a hand over the face, a shake of the head, and then they laugh it off
   oops(){ return this.rest().feel('wow').set({headX:-.12,lz:1.5,rz:1.5,le:.6,re:.6}).run([[.36,()=>this.set({cr:1,lz:.36,rz:.46,le:-.22,re:-.22,headX:.20,leanX:.08})],[.75,()=>this.set({headY:.20})],[1.0,()=>this.set({headY:-.20})],[1.25,()=>this.set({headY:.12})],[1.5,()=>this.rest().feel('laugh').set({headX:-.10})],[2.3,()=>this.idle('happy')]]); }

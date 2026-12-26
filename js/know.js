@@ -1,5 +1,6 @@
 // Who knows what. Every answer is remembered on this device, by name, and the next questions lean towards what people know.
 import { store } from './store.js';
+import { Dare } from './dare.js';
 
 const LAST=12, clean=n=>String(n||'').trim().toLowerCase(), half=a=>((a?.[0]||0)+1.1)/((a?.[1]||0)+2);
 let all=store.get('know',{}), lost=store.get('lost',[]);
@@ -9,7 +10,7 @@ export const Know={
   // p was asked something: c the subject (or none), k the round, l how hard, ok whether they knew it
   mark(p,{c,k,l=1,ok}){ if(!p||p.t||p.k==='team'||!clean(p.name)) return; const P=all[clean(p.name)]??={n:p.name,s:{},r:{},l:{},late:''}, add=(o,x)=>{ const a=o[x]??=[0,0]; a[0]+=ok?1:0; a[1]++; }; P.n=p.name; P.id=p.id; if(c!=null) add(P.s,c); if(k) add(P.r,k); add(P.l,l); P.late=(P.late+(ok?1:0)).slice(-LAST); store.set('know',all); },
   // a whole table answered the same question. The ones nobody knew are worth looking at again
-  table(who,right,{q,...m}){ who.forEach(p=>this.mark(p,{...m,ok:right.includes(p)})); if(q&&!right.length&&who.length){ lost=[q,...lost.filter(x=>x!==q)].slice(0,40); store.set('lost',lost); } },
+  table(who,right,{q,...m}){ if(q) Dare.note(q,right.length); who.forEach(p=>this.mark(p,{...m,ok:right.includes(p)})); if(q&&!right.length&&who.length){ lost=[q,...lost.filter(x=>x!==q)].slice(0,40); store.set('lost',lost); } },
   // how it's been going lately, 0 to 1, or nothing until there's enough to go on
   form(p){ const P=of(p); return P&&P.late.length>=4?[...P.late].filter(x=>x==='1').length/P.late.length:null; },
   // which kind of question somebody should get on their own go: 0 gentler, 1 as usual, and now and then a stretch for anybody who's flying
