@@ -25,7 +25,7 @@ let hauling=null; const haul=(tell=()=>{})=>hauling?(hauling.tell=tell,hauling):
 // a few are kept ready to play. The browser keeps every one it has heard, so they work without internet the next time
 const fetchTape=f=>{ if(tapes.has(f)) return tapes.get(f); const p=fetch(new URL(f+'.mp3',ROOT)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&Sound.open(b)).catch(()=>null); tapes.set(f,p); p.then(b=>{ if(!b) tapes.delete(f); }); if(tapes.size>14) tapes.delete(tapes.keys().next().value); return p; };
 // where a line is: [file, from, to] in hundredths of a second
-const find=t=>{ if(!byText) return null; const k=bare(t), q=byText.get('?'+k); if(q){ now=q; return [q.id,...bank.has[q.id].slice(0,2)]; } if(now){ const i=now.o.findIndex(o=>bare(o)===k); if(i>=0) return [now.id,...bank.has[now.id].slice(2+i*2,4+i*2)]; } return byText.get(k)||null; };
+const find=t=>{ if(!byText) return null; const k=bare(t), q=byText.get('?'+k); if(q){ now=q; return [q.id,...bank.has[q.id].slice(0,2)]; } if(now){ const i=now.o.findIndex(o=>bare(o)===k); if(i>=0) return [now.id,...bank.has[now.id].slice(2+i*2,4+i*2)]; } return byText.get(k)||byText.get(k.replace(/\bJose\b/g,'José'))||null; };
 const anyOf=k=>{ const L=PATTER[k]; return L[Math.floor(Math.random()*L.length)]; };
 export const Voice={
   can:talk||!!S&&!!U, hosting:false, pref:null,

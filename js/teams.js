@@ -14,7 +14,7 @@ export const TONES=[
 import { verdict } from './verdict.js';
 const toneBy=id=>TONES.find(t=>t.id===id), Cap=s=>s[0].toUpperCase()+s.slice(1), W=['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen'], many=(n,s)=>`${W[n]??n} ${s}${n===1?'':'s'}`;
 const drop='<svg viewBox="0 0 20 26" fill="currentColor" aria-hidden="true"><path d="M10 1C13.4 6.6 18 11.4 18 16.6A8 8 0 0 1 2 16.6C2 11.4 6.6 6.6 10 1Z"/></svg>';
-const BRAVE=['','Easy, pours one','Trickier, pours two','Fiendish, pours three'];
+const BRAVE=['','Easy, pours 1','Trickier, pours 2','Fiendish, pours 3'];
 
 export function makeTeams(K){
   const {BACK,endRow,wireEnd,festive,$,$$,esc,shuffle,pick,wait,store,stage,Sound,screen,onTap,sheet,points,tally,ask,reveal,chance,guess,story,wash,img,castById,pauseBtn,closeBtn,Bag,SUBJECTS,subs,hue,fit,when,joseDash,reduced}=K;
@@ -28,7 +28,7 @@ export function makeTeams(K){
     if(stage.roomKey!==key){ stage.clear(); stage.roomKey=key; teams.forEach(t=>{ t.cx=0; t.pot=stage.addPot(t.tone,t.goal,t.level); t.players.forEach(p=>{ p.actor=stage.add(p.id,{tone:t.tone,fill:0}); p.actor.root.visible=false; }); }); }
     return {set,arrange(r,now){ if(r.height<60) return; const wide=r.width+(innerWidth>=760?-20:16), best=(n)=>{ const a=seats(n,1), b=seats(n,2), u=q=>Math.min((r.height-under)/q.h,wide/(teams.length===1?q.w:q.w*2+.1)); return n>2&&u(b)>u(a)*1.06?b:a; };
       const P=teams.map(t=>best(t.players.length)), W=P.reduce((s,p)=>s+p.w,0)+(P.length-1)*.16, h=Math.max(...P.map(p=>p.h)), u=Math.min((r.height-under)/(h+head),wide/W,210); let x=-W/2; const B=[]; const tags=$$('.screen:not(.leave)>.names>div'), cx=r.left+r.width/2, foot=r.bottom-under-.2*u;
-      teams.forEach((t,i)=>{ const p=P[i], c=x+p.w/2; x+=p.w+.16; t.cx=c; t.pot.x=c; t.pot.z=Z; t.pot.g.scale.setScalar(S); t.players.forEach((q,k)=>{ const a=q.actor, s=p.L[k]; if(!a) return; a.home=[c+s[0],s[1],s[2]]; if(!a.path){ a.x=c+s[0]; a.z=s[2]; if(!a.air||a.floor!==s[1]){ a.floor=a.y=s[1]; } } a.root.visible=true; }); p.benches.forEach(b=>B.push([b[0],c,b[1],b[2]])); const g=tags[i]; if(g){ g.style.left=cx+c*u+'px'; g.style.top=foot+.2*u+6+'px'; g.style.width=p.w*u-8+'px'; } });
+      teams.forEach((t,i)=>{ const p=P[i], c=x+p.w/2; x+=p.w+.16; t.cx=c; t.pot.x=c; t.pot.z=Z; t.pot.g.scale.setScalar(S); t.players.forEach((q,k)=>{ const a=q.actor, s=p.L[k]; if(!a) return; a.home=[c+s[0],s[1],s[2]]; if(!a.path){ a.x=c+s[0]; a.z=s[2]; if(!a.air||a.floor!==s[1]){ a.floor=a.y=s[1]; } } a.root.visible=true; }); p.benches.forEach(b=>B.push([b[0],c,b[1],b[2]])); const g=tags[i]; if(g){ g.style.left=cx+c*u+'px'; g.style.top=foot+.2*u+6+'px'; g.style.width=Math.max(p.w*u-8,teams.length===1?170:0)+'px'; } });
       stage.benches(B); stage.frame({u,foot,cx,x:0,now}); }};
   }
   const everyone=t=>t.players.map(p=>p.actor), score=(ts,was)=>`<div class="names">${ts.map(t=>`<div><b>${t.tone.name}</b>${points(Math.min(was&&t===was.t?was.n:t.level,t.goal),t.goal)}</div>`).join('')}</div>`;
@@ -47,8 +47,8 @@ export function makeTeams(K){
   function sides(players,was){
     let side=was?Object.fromEntries(was.flatMap((t,k)=>t.map(p=>[p.id,k]))):Object.fromEntries(shuffle(players).map((p,i)=>[p.id,i%2]));
     return screen('wide sides',`<div class="top"><span class="tag">Two teams</span>${closeBtn}</div><h1 class="big">Who’s on which team?</h1><p class="lede">Tap someone to send them across.</p><div class="both"><div class="side glass" data-k="0"><p>First team</p></div><div class="side glass" data-k="1"><p>Second team</p></div></div><button class="alt glass press" data-mix><span>Shuffle everyone</span></button><button class="go press" data-ok><span>That’s the teams</span></button>`,(el,done)=>{
-      const box=$$('.side',el), faces=players.map(p=>{ const b=document.createElement('button'); b.className='press mate'; b.dataset.side=p.id; b.innerHTML=`<span class="lit"></span><span class="face" style="--fc:${castById[p.id].c}">${img(p.id)}</span>${esc(p.name)}`; onTap(b,()=>{ const from=side[p.id]; if(Object.values(side).filter(s=>s===from).length<2){ b.classList.add('shudder'); setTimeout(()=>b.classList.remove('shudder'),450); return; } side[p.id]=1-from; Sound.play('leap'); put(); }); return b; });
-      const put=()=>{ const was=faces.map(b=>b.isConnected&&b.getBoundingClientRect()); players.forEach((p,i)=>{ const to=box[side[p.id]]; if(faces[i].parentNode!==to) to.append(faces[i]); }); faces.forEach((b,i)=>{ if(!was[i]||reduced) return; const n=b.getBoundingClientRect(), dx=was[i].left-n.left, dy=was[i].top-n.top; if(Math.hypot(dx,dy)>2) b.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:560,easing:'cubic-bezier(.3,1.4,.5,1)'}); }); };
+      const box=$$('.side',el), faces=players.map(p=>{ const b=document.createElement('button'); b.className='press mate'; b.dataset.side=p.id; b.innerHTML=`<span class="lit"></span><span class="face" style="--fc:${castById[p.id].c}">${img(p.id)}</span><span class="mn">${esc(p.name)}</span>`; onTap(b,()=>{ const from=side[p.id]; if(Object.values(side).filter(s=>s===from).length<2){ b.classList.add('shudder'); setTimeout(()=>b.classList.remove('shudder'),450); return; } side[p.id]=1-from; Sound.play('leap'); put(); }); return b; });
+      const put=()=>{ const was=faces.map(b=>b.isConnected&&b.getBoundingClientRect()); players.forEach((p,i)=>{ const to=box[side[p.id]]; if(faces[i].parentNode!==to) to.append(faces[i]); }); faces.forEach((b,i)=>{ const t=$('.mn',b); if(!t.style.fontSize&&t.offsetWidth>b.clientWidth) t.style.fontSize=Math.max(10,parseFloat(getComputedStyle(b).fontSize)*b.clientWidth/t.offsetWidth)+'px'; if(!was[i]||reduced) return; const n=b.getBoundingClientRect(), dx=was[i].left-n.left, dy=was[i].top-n.top; if(Math.hypot(dx,dy)>2) b.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:560,easing:'cubic-bezier(.3,1.4,.5,1)'}); }); };
       put(); onTap($('[data-mix]',el),()=>{ Sound.play('swap'); side=Object.fromEntries(shuffle(players).map((p,i)=>[p.id,i%2])); put(); }); onTap($('[data-ok]',el),()=>done([0,1].map(k=>players.filter(p=>side[p.id]===k)))); onTap($('[data-v=home]',el),()=>done('home'));
     },{back:true});
   }
@@ -73,7 +73,7 @@ export function makeTeams(K){
         const go=duel&&await chance(r,{line:`Not that one. ${Cap(other.tone.the)} can steal ${many(l,'measure')}. ${esc(other.players[other.cap].name)} has the last word.`,yes:'Have a go',id:1});
         if(go){ const s=other.players[other.cap]; who={id:s.id,name:s.name,tone:other.tone,coats:0,goal:1}; if(await guess(who,p,r,G)) won=other; else who=p; } else { await reveal(r,false); await wait(900); } }
       if(won) await reveal(r,true);
-      const spilt=!won&&!duel&&t.level>0; G.next=won?(duel&&won!==t?`Pour ${many(l,'measure')} for ${won.tone.the}`:l===1?'Pour it in':`Pour ${W[l]} in`):duel?`Over to ${other.tone.the}`:this.left<=1?'See how you did':'Next question';
+      const spilt=!won&&!duel&&t.level>0; G.next=won?(l===1?'Pour it in':`Pour ${W[l]} in`):duel?`Over to ${other.tone.the}`:this.left<=1?'See how you did':'Next question';
       await story(p,q,won?who:null,G);
       if(won) await this.fill(won,l); else if(spilt) await this.spill(t); else stage.clear();
     }

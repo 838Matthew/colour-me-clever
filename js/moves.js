@@ -19,7 +19,7 @@ export class Actor extends Figure{
     this.x=0; this.z=0; this.path=null; this.floor=0; this.onLand=null; this.glowT=0; this.face=0;
   }
   // how high the top of the head is, hat and all, standing still
-  summit(){ if(!this.peak){ this.root.updateMatrixWorld(true); const b=new T.Box3(), c=this.crown; if(c) this.crownSpot.remove(c); b.setFromObject(this.root); if(c) this.crownSpot.add(c); this.peak=(b.max.y-this.root.position.y)/this.root.scale.y; } return this.peak+(this.crown?.2:0); }
+  summit(){ if(!this.peak){ this.root.updateMatrixWorld(true); const b=new T.Box3(), c=this.crown; if(c) this.crownSpot.remove(c); b.setFromObject(this.root); if(c) this.crownSpot.add(c); this.peak=(b.max.y-this.root.position.y)/this.root.scale.y; } return this.peak+(this.crown?this.crown.paper?.36:.2:0); }
   reset(){ this.brave=this.low=false; this.clear=0; this.dye(null); for(const k in JOINTS){ const j=this.j[k]; j.x=j.t=JOINTS[k][0]; j.v=0; } this.y=this.vy=this.x=this.z=this.spinA=this.spinV=this.floor=this.face=this.topV=0; this.air=false; this.path=null; this.script=[]; this.shaking=false; this.onLand=null; this.climb=null; while(this.crownSpot.children.length) this.crownSpot.remove(this.crownSpot.children[0]); this.crown=null; this.feel('calm'); }
   set(o){ for(const k in o) this.j[k].t=o[k]; return this; }
   kick(o){ for(const k in o) this.j[k].v+=o[k]; return this; }
