@@ -687,9 +687,12 @@ h1.code{font-size:clamp(31px,8.9vw,58px);line-height:.95;margin:8px 0 13px}h1.co
 
 .haul{height:14px;border-radius:7px;background:rgb(var(--shade,0 0 0)/.22);overflow:hidden;margin:6px 0 14px}.haul i{display:block;height:100%;width:0;border-radius:7px;background:currentColor;transition:width .3s}
 .win .snapper{width:100%;font-weight:750}.snapper>span:last-child{display:inline-flex;align-items:center;justify-content:center;gap:10px}
-.darebox{padding:14px 18px;border-radius:24px;display:grid;gap:10px}.darerow{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:clamp(17px,4.6vw,24px)}.darerow b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.darerow .marks{flex:none}
+.darebox{padding:14px 18px;border-radius:24px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.darerow{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:clamp(17px,4.6vw,24px)}.darerow b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.darerow .marks{flex:none}
 .dared .lede{text-wrap:balance}
 /* the name, while the rest of it is on its way */
 #hello{position:fixed;inset:0;display:grid;place-content:center;gap:22px;font-size:clamp(32px,9.6vw,64px);font-weight:800;letter-spacing:-.02em;text-align:center}
 #hello i{justify-self:center;width:min(56vw,260px);height:14px;border-radius:7px;background:linear-gradient(90deg,#fff 50%,rgb(255 255 255/.28) 0) 100% 0/200% 100%;animation:filling 2.6s cubic-bezier(.2,.7,.3,1) both}
 @keyframes filling{to{background-position:12% 0}}
+.darerow.mine b{font-weight:800}.darerow:not(.mine) b{font-weight:550}.darebox:has(.darerow:nth-child(4)){gap:6px;padding-block:11px}
+.takeit{display:flex;align-items:center;gap:20px}.takeit .qr{flex:none}.takeit .lede{text-wrap:balance}
+@media (min-aspect-ratio:1/1){ .bigscreen .takeit .qr{width:min(24vw,42vh)} }

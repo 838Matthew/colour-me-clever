@@ -5,7 +5,6 @@ import { HOME } from './live-config.js';
 import { BANK } from './bank.js';
 import { TONES } from './teams.js';
 import { CAST } from './cast.js';
-import { encode } from '../vendor/uqr.js';
 import { makeBig } from './big.js';
 const byId=Object.fromEntries(BANK.map(q=>[q.id,q])), toneBy=id=>TONES.find(t=>t.id===id), SECS={one:35,team:60};
 const HUE={red:'Red',orange:'Orange',gold:'Gold',yellow:'Yellow',green:'Green',blue:'Blue',purple:'Purple',pink:'Pink',silver:'Silver',black:'Black'};
@@ -99,7 +98,7 @@ export function makePhones(K){
     return {ph:'q',f:s.f,host:s.host,goal:s.goal,n:(s.n||0)+1,q:q.id,o,who:tied?.length?tied:who,pts,tied:tied?.length?tied:null,used:[...(s.used||[]),q.id].slice(-120),cats:cats.slice(1),away:s.away||[],ak:s.ak||0}; }
 
   const join=code=>`${HOME}?j=${code}`;
-  function qr(code,tone){ const {data,size}=encode(join(code),{ecc:'M',border:2}); let d=''; data.forEach((row,y)=>row.forEach((on,x)=>{ if(on) d+=`M${x} ${y}h1v1h-1z`; })); return `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="Scan to join ${split(code).say}"><path fill="#14100c" d="${d}"/></svg>`; }
+  const qr=code=>K.square(join(code),`Scan to join ${split(code).say}`);
   function lobby(r,s){
     const c=split(r.code), lead=()=>r.leads(me), seen=new Set(); let goal=s.goal; paintMe(); folk.forEach(p=>p.actor=null); if(picked&&stage.actors.includes(picked)){ stage.clear(picked); const p=cast(r.playing,{pts:{},goal}).find(p=>p.pid===me); if(p) Object.assign(p,{actor:picked,hop:1}); } else stage.clear(); picked=null;
     const people=()=>cast(r.playing,{pts:{},goal}), names=P=>P.map(p=>`<div><b>${esc(p.name)}</b>${p.side.k==='team'?`<small>${p.side.m.length} of them</small>`:''}</div>`).join('');
